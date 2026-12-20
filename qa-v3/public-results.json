@@ -1,0 +1,110 @@
+{
+  "url": "https://3hesx.github.io/merry-christmas-3d/",
+  "checks": [
+    {
+      "name": "公网粒子树启动",
+      "pass": true,
+      "detail": {
+        "api": true,
+        "intro": 1,
+        "stats": {
+          "particles": 8000,
+          "halos": 3,
+          "heartParticles": 320,
+          "lights": 86,
+          "gifts": 9
+        },
+        "gifts": 9,
+        "usingComposer": true
+      }
+    },
+    {
+      "name": "公网 0° 场景稳定",
+      "pass": true,
+      "detail": {
+        "giftsVisible": 9,
+        "giftsOnScreen": 9,
+        "fireplaceVisible": true,
+        "snowVisible": true,
+        "roomVisible": true,
+        "particlesVisible": true
+      }
+    },
+    {
+      "name": "公网 90° 场景稳定",
+      "pass": true,
+      "detail": {
+        "giftsVisible": 9,
+        "giftsOnScreen": 9,
+        "fireplaceVisible": true,
+        "snowVisible": true,
+        "roomVisible": true,
+        "particlesVisible": true
+      }
+    },
+    {
+      "name": "公网 180° 场景稳定",
+      "pass": true,
+      "detail": {
+        "giftsVisible": 9,
+        "giftsOnScreen": 9,
+        "fireplaceVisible": true,
+        "snowVisible": true,
+        "roomVisible": true,
+        "particlesVisible": true
+      }
+    },
+    {
+      "name": "公网 270° 场景稳定",
+      "pass": true,
+      "detail": {
+        "giftsVisible": 9,
+        "giftsOnScreen": 9,
+        "fireplaceVisible": true,
+        "snowVisible": true,
+        "roomVisible": true,
+        "particlesVisible": true
+      }
+    },
+    {
+      "name": "公网 360° 场景稳定",
+      "pass": true,
+      "detail": {
+        "giftsVisible": 9,
+        "giftsOnScreen": 9,
+        "fireplaceVisible": true,
+        "snowVisible": true,
+        "roomVisible": true,
+        "particlesVisible": true
+      }
+    },
+    {
+      "name": "公网树顶心形变形",
+      "pass": true,
+      "detail": {
+        "morph": 1,
+        "burst": false
+      }
+    },
+    {
+      "name": "公网礼物祝福",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "title": "第 5 份专属祝福",
+        "text": "送你一颗会发光的星星：它不负责实现愿望，只负责提醒你，你本来就值得被照亮。"
+      }
+    },
+    {
+      "name": "公网无控制台错误",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "total": 9,
+    "pass": 9,
+    "fail": 0
+  }
+}
