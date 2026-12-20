@@ -16,6 +16,12 @@ export function createRoom(scene) {
   const group = new THREE.Group();
   scene.add(group);
 
+  // 剖面式墙体分组：相机绕到墙外时整组隐藏，避免任意角度遮挡圣诞树主体
+  const backWall = new THREE.Group();
+  const leftWall = new THREE.Group();
+  const rightWall = new THREE.Group();
+  group.add(backWall, leftWall, rightWall);
+
   const woodTex = makeWoodTexture();
   const wallTex = makeWallTexture();
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.96, metalness: 0 });
@@ -33,18 +39,18 @@ export function createRoom(scene) {
 
   // ---------- 后墙（为窗户留出洞口） ----------
   const wallZ = -4.3;
-  group.add(box(2.5, 6.2, 0.22, wallMat, -5.75, 3.1, wallZ));
-  group.add(box(8.35, 6.2, 0.22, wallMat, 2.825, 3.1, wallZ));
-  group.add(box(3.15, 2.75, 0.22, wallMat, -2.925, 4.825, wallZ));
-  group.add(box(3.15, 0.95, 0.22, wallMat, -2.925, 0.475, wallZ));
+  backWall.add(box(2.5, 6.2, 0.22, wallMat, -5.75, 3.1, wallZ));
+  backWall.add(box(8.35, 6.2, 0.22, wallMat, 2.825, 3.1, wallZ));
+  backWall.add(box(3.15, 2.75, 0.22, wallMat, -2.925, 4.825, wallZ));
+  backWall.add(box(3.15, 0.95, 0.22, wallMat, -2.925, 0.475, wallZ));
 
-  // 侧墙
+  // 侧墙（完整 360° 旋转时会按相机位置剖面隐藏）
   const sideMat = wallMat.clone();
-  group.add(box(0.22, 6.2, 8.4, sideMat, -7, 3.1, -0.1));
-  group.add(box(0.22, 6.2, 8.4, sideMat.clone(), 7, 3.1, -0.1));
+  leftWall.add(box(0.22, 6.2, 8.4, sideMat, -7, 3.1, -0.1));
+  rightWall.add(box(0.22, 6.2, 8.4, sideMat.clone(), 7, 3.1, -0.1));
 
   // 踢脚线
-  group.add(box(14, 0.18, 0.3, trimMat, 0, 0.09, -4.05));
+  backWall.add(box(14, 0.18, 0.3, trimMat, 0, 0.09, -4.05));
 
   // ---------- 窗户 ----------
   const win = new THREE.Group();
@@ -78,7 +84,7 @@ export function createRoom(scene) {
   );
   glass.position.set(-2.925, 2.2, -4.16);
   win.add(glass);
-  group.add(win);
+  backWall.add(win);
 
   // ---------- 地毯 ----------
   const rug = new THREE.Mesh(
@@ -92,7 +98,7 @@ export function createRoom(scene) {
 
   // ---------- 壁炉上方牌匾 ----------
   const plaqueBack = box(2.45, 0.66, 0.08, darkWood, 2.6, 3.0, -4.11);
-  group.add(plaqueBack);
+  backWall.add(plaqueBack);
   const plaque = new THREE.Mesh(
     new THREE.PlaneGeometry(2.32, 0.55),
     new THREE.MeshStandardMaterial({
@@ -101,7 +107,7 @@ export function createRoom(scene) {
     })
   );
   plaque.position.set(2.6, 3.0, -4.06);
-  group.add(plaque);
+  backWall.add(plaque);
 
   // ---------- 复古唱片机 ----------
   const phono = new THREE.Group();
@@ -172,5 +178,20 @@ export function createRoom(scene) {
     warmFill.intensity = 0.6 + Math.sin(elapsed * 0.9) * 0.04;
   }
 
-  return { group, update };
+  // 360° 剖面可见性：相机越过某面墙时隐藏该墙，
+  // 正面视角仍是完整的客厅，转到背面则自然“切开”房间露出圣诞树。
+  function updateCutaway(camera) {
+    const p = camera.position;
+    rightWall.visible = p.x < 6.6;
+    leftWall.visible = p.x > -6.6;
+    backWall.visible = p.z > -3.95;
+    // 唱片机在相机远距绕到左侧时也会挡住树下礼物，仅在此时隐藏
+    phono.visible = !(p.x < -8.5 && p.z > -3.5);
+  }
+
+  function getCutawayState() {
+    return { back: backWall.visible, left: leftWall.visible, right: rightWall.visible };
+  }
+
+  return { group, update, updateCutaway, getCutawayState };
 }

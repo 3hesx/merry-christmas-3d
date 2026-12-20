@@ -123,8 +123,10 @@ function boot() {
   controls.maxDistance = IS_MOBILE ? 12 : 11.5;
   controls.minPolarAngle = 0.72;
   controls.maxPolarAngle = 1.53;
-  controls.minAzimuthAngle = -1.05;
-  controls.maxAzimuthAngle = 1.05;
+  // 完整 360° 水平旋转：不设方位角上限（OrbitControls 默认为 ±Infinity），
+  // 遮挡问题由房间/窗外景物的剖面可见性处理，而不是靠限制相机角度掩盖。
+  controls.minAzimuthAngle = -Infinity;
+  controls.maxAzimuthAngle = Infinity;
   controls.rotateSpeed = 0.62;
   controls.zoomSpeed = 0.78;
   controls.enabled = false;
@@ -321,6 +323,10 @@ function boot() {
     }
 
     controls.update();
+    // 剖面式场景：相机绕到墙外/窗外时隐藏对应建筑面，保证任意角度树体无遮挡
+    room.updateCutaway(camera);
+    snow.updateCutaway(camera);
+    fireplace.updateCutaway(camera);
     room.update(elapsed);
     fireplace.update(elapsed, dt, intro);
     snow.update(elapsed, dt);

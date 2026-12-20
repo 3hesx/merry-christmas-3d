@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merry Christmas — 360° 旋转改造对比</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a1220; --panel:#111d30; --line:#263a55; --text:#e8f0fb; --muted:#93a7c4; --gold:#e8c98a; --ice:#8fd7ff; --ok:#7ee2a8; --bad:#ff8f8f; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 20px 80px; background:var(--bg); color:var(--text); font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:1280px; margin:0 auto; }
+  h1 { font-size:30px; margin:0 0 6px; color:var(--gold); font-weight:600; letter-spacing:.5px; }
+  .sub { color:var(--muted); margin-bottom:28px; }
+  .summary { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:34px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 20px; min-width:190px; }
+  .card .n { font-size:26px; font-weight:700; color:var(--ok); }
+  .card .l { color:var(--muted); font-size:13px; }
+  h2 { font-size:19px; margin:38px 0 14px; color:var(--ice); font-weight:600; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  figure { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  figure img { width:100%; display:block; background:#000; }
+  figcaption { padding:10px 14px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); }
+  figcaption b { color:var(--text); font-weight:600; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; margin-right:8px; }
+  .tag.before { background:rgba(255,143,143,.14); color:var(--bad); border:1px solid rgba(255,143,143,.35); }
+  .tag.after { background:rgba(126,226,168,.14); color:var(--ok); border:1px solid rgba(126,226,168,.35); }
+  .note { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:10px; padding:14px 18px; color:var(--muted); margin:20px 0; }
+  .note b { color:var(--gold); }
+  @media (max-width:760px) { .pair { grid-template-columns:1fr; } h1 { font-size:24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Merry Christmas — 360° 水平旋转 / 遮挡修复对比</h1>
+  <div class="sub">修改前：旋转到最左/最右时，深色墙体完全挡住圣诞树。修改后：取消方位角限制，房间改为剖面式可见性，任意角度树体完整。</div>
+
+  <div class="summary">
+    <div class="card"><div class="n">30 / 30</div><div class="l">360° 改造验收通过项</div></div>
+    <div class="card"><div class="n">18 / 18</div><div class="l">角度遮挡检测（桌面+手机）</div></div>
+    <div class="card"><div class="n">0 / 13</div><div class="l">每个角度的射线遮挡命中数</div></div>
+    <div class="card"><div class="n">±∞</div><div class="l">水平方位角范围（原 ±60°）</div></div>
+  </div>
+
+  <h2>60°：原角度限制内就已经出现墙体遮挡</h2>
+  <div class="pair">
+    <figure><img src="before-desktop-60.png" alt="修改前 60 度"><figcaption><span class="tag before">修改前</span><b>60°</b> 侧墙挡住画面主体，圣诞树只剩一角</figcaption></figure>
+    <figure><img src="after-desktop-60.png" alt="修改后 60 度"><figcaption><span class="tag after">修改后</span><b>60°</b> 侧墙自动剖面隐藏，树体完整可见</figcaption></figure>
+  </div>
+
+  <h2>90°：正侧面视角</h2>
+  <div class="pair">
+    <figure><img src="before-desktop-90.png" alt="修改前桌面 90 度"><figcaption><span class="tag before">修改前</span><b>桌面 90°</b> 整屏被深色墙体覆盖</figcaption></figure>
+    <figure><img src="after-desktop-90.png" alt="修改后桌面 90 度"><figcaption><span class="tag after">修改后</span><b>桌面 90°</b> 无墙体，树与礼物完整显示</figcaption></figure>
+  </div>
+
+  <h2>手机端 90°：用户实际遇到的问题</h2>
+  <div class="pair">
+    <figure><img src="before-mobile-90.png" alt="修改前手机 90 度"><figcaption><span class="tag before">修改前</span><b>手机 390×844 / 90°</b> 深色墙体占满屏幕</figcaption></figure>
+    <figure><img src="after-mobile-90.png" alt="修改后手机 90 度"><figcaption><span class="tag after">修改后</span><b>手机 390×844 / 90°</b> 树体、星星、礼物完整可见</figcaption></figure>
+  </div>
+
+  <h2>修改后：背面与左后侧视角</h2>
+  <div class="pair">
+    <figure><img src="after-desktop-135.png" alt="修改后 135 度"><figcaption><span class="tag after">修改后</span><b>135°</b> 壁炉外框剖面隐藏，树体无遮挡</figcaption></figure>
+    <figure><img src="after-desktop-180.png" alt="修改后 180 度"><figcaption><span class="tag after">修改后</span><b>180°</b> 后墙与窗外夜景剖面隐藏</figcaption></figure>
+  </div>
+  <div class="pair" style="margin-top:16px">
+    <figure><img src="after-desktop-270.png" alt="修改后 270 度"><figcaption><span class="tag after">修改后</span><b>270°</b> 左侧墙与唱片机剖面隐藏，礼物全部可见</figcaption></figure>
+    <figure><img src="after-desktop-360.png" alt="修改后 360 度"><figcaption><span class="tag after">修改后</span><b>360° = 0°</b> 连续旋转一周回到起点，树体完整</figcaption></figure>
+  </div>
+
+  <div class="note">
+    <b>说明：</b>修改前截图是把相机放到对应角度后抓取的真实渲染结果（90° 以上需临时解除原 ±60° 限制才能复现用户所述现象；60° 截图在原限制内）。修改后截图来自最终版本。遮挡检测采用相机→树体中心/星星/左右树冠/9 个礼物的 13 条射线，只统计实际可见的几何体；每个角度桌面与手机均为 0 命中。完整逐项结果见 <code>results.json</code>。
+  </div>
+</div>
+</body>
+</html>

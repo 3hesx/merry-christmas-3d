@@ -1,0 +1,158 @@
+{
+  "summary": {
+    "pass": 30,
+    "fail": 0
+  },
+  "results": [
+    [
+      "PASS",
+      "加载/开场完成",
+      "{\"api\":true,\"intro\":1,\"minA\":\"-Infinity\",\"maxA\":\"Infinity\",\"damping\":true,\"gifts\":9,\"usingComposer\":true}"
+    ],
+    [
+      "PASS",
+      "360° 方位角无限制",
+      "-Infinity .. Infinity"
+    ],
+    [
+      "PASS",
+      "惯性保留",
+      ""
+    ],
+    [
+      "PASS",
+      "desktop 0° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":true,\"right\":true} cam=[0,2.7,10.39] []"
+    ],
+    [
+      "PASS",
+      "desktop 45° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":true,\"right\":false} cam=[7.35,2.7,7.35] []"
+    ],
+    [
+      "PASS",
+      "desktop 90° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":true,\"right\":false} cam=[10.39,2.7,0] []"
+    ],
+    [
+      "PASS",
+      "desktop 135° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":false,\"left\":true,\"right\":false} cam=[7.35,2.7,-7.35] []"
+    ],
+    [
+      "PASS",
+      "desktop 180° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":false,\"left\":true,\"right\":true} cam=[0,2.7,-10.39] []"
+    ],
+    [
+      "PASS",
+      "desktop 225° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":false,\"left\":false,\"right\":true} cam=[-7.35,2.7,-7.35] []"
+    ],
+    [
+      "PASS",
+      "desktop 270° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":false,\"right\":true} cam=[-10.39,2.7,0] []"
+    ],
+    [
+      "PASS",
+      "desktop 315° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":false,\"right\":true} cam=[-7.35,2.7,7.35] []"
+    ],
+    [
+      "PASS",
+      "desktop 360° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":true,\"right\":true} cam=[0,2.7,10.39] []"
+    ],
+    [
+      "PASS",
+      "背面礼物点击/固定祝福",
+      "idx=3 如果此刻你有些疲惫，就让这首歌陪你歇..."
+    ],
+    [
+      "PASS",
+      "背面彩灯点击",
+      "2 -> 3"
+    ],
+    [
+      "PASS",
+      "背面星星彩蛋",
+      ""
+    ],
+    [
+      "PASS",
+      "背面烟花",
+      "188 -> 268"
+    ],
+    [
+      "PASS",
+      "滚轮缩放",
+      "10.40 -> 9.08"
+    ],
+    [
+      "PASS",
+      "手机端 360° 与惯性",
+      "[\"-Infinity\",\"Infinity\",\"true\"]"
+    ],
+    [
+      "PASS",
+      "mobile 0° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":true,\"right\":true} cam=[0,2.47,10.39] []"
+    ],
+    [
+      "PASS",
+      "mobile 45° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":true,\"right\":false} cam=[7.35,2.47,7.35] []"
+    ],
+    [
+      "PASS",
+      "mobile 90° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":true,\"right\":false} cam=[10.39,2.47,0] []"
+    ],
+    [
+      "PASS",
+      "mobile 135° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":false,\"left\":true,\"right\":false} cam=[7.35,2.47,-7.35] []"
+    ],
+    [
+      "PASS",
+      "mobile 180° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":false,\"left\":true,\"right\":true} cam=[0,2.47,-10.39] []"
+    ],
+    [
+      "PASS",
+      "mobile 225° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":false,\"left\":false,\"right\":true} cam=[-7.35,2.47,-7.35] []"
+    ],
+    [
+      "PASS",
+      "mobile 270° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":false,\"right\":true} cam=[-10.39,2.47,0] []"
+    ],
+    [
+      "PASS",
+      "mobile 315° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":false,\"right\":true} cam=[-7.35,2.47,7.35] []"
+    ],
+    [
+      "PASS",
+      "mobile 360° 无遮挡",
+      "blocked=0/13 cutaway={\"back\":true,\"left\":true,\"right\":true} cam=[0,2.47,10.39] []"
+    ],
+    [
+      "PASS",
+      "手机触屏连续拖动超过半圈",
+      "cam -0.0,2.5,10.4 -> 10.2,2.5,2.2"
+    ],
+    [
+      "PASS",
+      "手机旋转后触屏礼物祝福",
+      "愿你所念皆如愿，所行皆坦途；愿每一次..."
+    ],
+    [
+      "PASS",
+      "无控制台/页面错误",
+      ""
+    ]
+  ]
+}

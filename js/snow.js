@@ -53,5 +53,12 @@ export function createSnow(scene) {
     geo.attributes.position.needsUpdate = true;
   }
 
-  return { group, update };
+  // 相机绕到窗外（后墙背侧）时隐藏夜景平面与雪粒子，避免它们挡在树前面
+  function updateCutaway(camera) {
+    const outside = camera.position.z < -4.6;
+    night.visible = !outside;
+    flakes.visible = !outside;
+  }
+
+  return { group, update, updateCutaway };
 }

@@ -193,5 +193,11 @@ export function createFireplace(scene) {
     emberGeo.attributes.position.needsUpdate = true;
   }
 
-  return { group, update };
+  // 剖面可见性：相机从右后方绕到壁炉背后时隐藏壁炉外框，
+  // 否则其石材立面会挡住圣诞树主体；正面视角完全保留壁炉与火焰。
+  function updateCutaway(camera) {
+    group.visible = !(camera.position.z < -3.95 && camera.position.x > 0.5);
+  }
+
+  return { group, update, updateCutaway };
 }
