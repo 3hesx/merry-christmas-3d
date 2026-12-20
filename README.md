@@ -131,6 +131,8 @@ vendor/             本地 Three.js 与后处理插件
 
 关键阶段截图见 `qa-v4/comparison.html`（桌面 / 手机各 8 阶段），完整数据见 `qa-v4/results.json`，时长与性能见 `qa-v4/perf-*.json`。
 
+42. 本地提交 `e097457`。因本环境 `github.com:443` 直连与代理均不可达（API 可达），改用 GitHub REST API 按原始顺序等价推送 `b205554` + `e097457`：远端 main 为 `073f69e`（API 将提交日期规范化为 UTC，故 SHA 与本地不同，但 tree 内容与历史一致），Pages 构建 `built`。公网冒烟 **桌面 8/8、手机 7/7 通过**：入场自动推进、8000/3600 粒子分级、心形 morph=1、结束后交互恢复、文案已更新、9 礼物可见、第 5 份祝福正确、无控制台错误（见 `qa-v4/public-results-*.json`、`qa-v4/public-100.png`）。
+
 ## 已知限制
 
 - 礼物盒有点击弹跳、柔光和祝福卡片，但没有打开盒盖的复杂动画（按需求设计如此）。
