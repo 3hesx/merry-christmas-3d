@@ -8,6 +8,8 @@ export function initUI(handlers) {
   const blessingText = document.getElementById('blessingText');
   const blessingTitle = document.getElementById('blessingTitle');
   const blessingClose = document.getElementById('blessingClose');
+  const brand = document.getElementById('brand');
+  const hint = document.getElementById('hint');
   const label = musicBtn.querySelector('.label');
   let easterTimer = null;
   let blessingOpenedAt = 0;
@@ -60,6 +62,12 @@ export function initUI(handlers) {
     loading.classList.add('done');
   }
 
+  // 入场动画最后一幕：标题与提示文字淡入（由主循环按 intro 进度触发）
+  function setIntroText(on) {
+    brand.classList.toggle('revealed', on);
+    hint.classList.toggle('revealed', on);
+  }
+
   function showFallback() {
     loading.classList.add('hidden');
     document.getElementById('fallback').classList.remove('hidden');
@@ -67,6 +75,6 @@ export function initUI(handlers) {
 
   return {
     setMusicState, showEaster, hideEaster, showFallback,
-    showBlessing, hideBlessing, isBlessingOpen, hideLoading
+    showBlessing, hideBlessing, isBlessingOpen, hideLoading, setIntroText
   };
 }

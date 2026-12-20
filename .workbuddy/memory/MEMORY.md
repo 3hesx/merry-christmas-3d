@@ -15,6 +15,12 @@
 - **场景结构已变更（第二轮）**：方位角仍不设限（±Infinity），但不再按相机角度切换任何物体 `visible`。`room.js`/`fireplace.js`/`snow.js` 的 `updateCutaway()` 均为空函数，只为兼容旧验收脚本。墙体改为朝内单面墙板（`PlaneGeometry` + 背面剔除）+ 夜空穹顶，壁炉后移至 (3.4, 0, -5.6)，雪景后移，礼物环形分布在树底。不要再给壁炉或墙体加按角度隐藏的逻辑，那正是第二轮修复的缺陷。
 - 树冠建模在 `js/tree.js`：`tierRadius()`/`tierY()` 控制收窄轮廓，`makeBranchGeometry(droop)` 做弯曲锥度枝条，`makeTuftGeometry()` 做多方向针叶簇；枝条与针叶用 `InstancedMesh`。改动密度要同步 `config.js` 的 `needleCount` 等，手机端约为桌面 47%。
 - 浏览器验收注意：SwiftShader 帧率极低（桌面约 2.4 fps、手机约 9.16 fps），**这不是真机表现**，不要据此判断手机卡顿；截图之间留足等待时间。当前场景不切换可见性，无需在 `page.evaluate()` 内显式调用 `updateCutaway()`。
-- 验收证据：`qa-360/`（第一轮 360° 对比）、`qa-v2/`（第二轮枝条树对比）、`qa-v3/`（第三轮粒子树对比：开场五阶段、心形、正面/侧面/背面、九角度、手机端）。`.gitignore` 排除 `qa-*/profile/` 浏览器临时数据。
+- 验收证据：`qa-360/`（第一轮 360° 对比）、`qa-v2/`（第二轮枝条树对比）、`qa-v3/`（第三轮粒子树对比）、`qa-v4/`（第四轮电影感入场动画：桌面/手机各 8 关键阶段、时长与性能、回归结果）。`.gitignore` 排除 `qa-*/profile/` 与 `qa-*/profile-*/` 浏览器临时数据。
 - **当前树冠是粒子树（第三轮）**：核心在 `js/particleTree.js`（单 Points + ShaderMaterial，桌面 8000 / 手机 3600 粒子，螺旋臂+纵深，光环、汇聚生长、心形变形全在着色器）。`js/tree.js` 只做装配并保留彩灯/星星/礼物命中盒。改粒子数改 `config.js` 的 `particleCount`/`heartParticleCount`/`ambientSnowCount`，改轮廓/配色改 `particleTree.js` 的 `TREE_SHAPE`/`makeGradient()`。彩灯贴附位置复用 `TREE_SHAPE`，无需同步改两处。旧枝条建模函数已不在 `tree.js`，不要按第二轮笔记去找 `makeBranchGeometry`。
-- `__XMAS__.setIntro(v)` 可冻结指定开场进度（0~1）便于逐帧截图，传 null 恢复自动推进；默认不冻结，不影响正常加载。软件渲染下截图耗时数秒，靠 sleep 抓开场帧不可靠，改用此接口确定性捕获。
+- `__XMAS__.setIntro(v)` 可冻结指定开场进度（0~1）便于逐帧截图，传 null 恢复自动推进；默认不冻结，不影响正常加载。软件渲染下截图耗时数秒，靠 sleep 抓开场帧不可靠，改用此接口确定性捕获；截图前留 1200ms 让下一帧同步 uniform，否则会读到上一帧状态。
+- **当前是第四轮电影感入场动画**：时长在 `js/config.js` 的 `QUALITY.introDuration`（桌面 8.4s / 手机 7.4s）。分幕阈值：`particleTree.js` 的 `POINT_VERT`（emerge 0.08~0.28、grow 0.34~0.82）、`update()`（uBright 0.66~0.95、halo 0.16~0.70、introHeart 0.82~0.97）；`tree.js` 的 `giftReveal` 0.32~0.62、彩灯 threshold 0.5~0.86、starOn 0.62~0.94。文字在 intro≥0.92 由 `ui.setIntroText()` 淡入，不再按页面加载时间自动出现。
+- 彩灯点亮前必须隐藏灯珠（`light.mesh.visible = on > 0.01`）。历史坑：曾用 `lightReveal > 0.02` 控制可见但颜色仍乘极小的 lightReveal，导致粉色光晕上出现黑色小点。现已改为由每颗灯自身 `on` 控制出现时机，颜色不再乘 lightReveal。
+- 动画期间交互屏蔽集中在 `main.js`：`handleTap()` 首行 `if (intro < 1) return`，hover 与 pointermove 星光同样判断，`resetView()` 在 intro<1 时禁用；结束后自动恢复。
+- 入场心形用 `Math.max(introHeart, cycleMorph)` 与原有 16 秒循环心形共存：intro=1 后 introHeart 归零，循环心形在 1.2 秒后接管，互不冲突。
+- 移动端自动化注意：`puppeteer.touchscreen.tap()` 在树顶星星坐标偶发不派发 pointer 事件；可用 `page.evaluate` 手动派发 PointerEvent（派发前临时禁用 controls 避免 setPointerCapture 报错）。触屏不产生 pointermove，烟花检测要用 `fx.particles.length` 而非 `fx.lastSpark`。
+- 会话代理会拦截 127.0.0.1 的浏览器访问（ERR_CONNECTION_REFUSED），运行本地 QA 脚本前用 `env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY ...` 清除代理；puppeteer-core 在托管 Node workspace，需设 `NODE_PATH`。

@@ -1,0 +1,112 @@
+{
+  "mode": "desktop",
+  "viewport": "1440x900",
+  "results": [
+    {
+      "name": "加载后入场自动推进中",
+      "pass": true,
+      "detail": "{\"intro\":0.14626190476474307,\"controls\":false,\"frames\":5}"
+    },
+    {
+      "name": "动画期间视角控制禁用",
+      "pass": true,
+      "detail": "false"
+    },
+    {
+      "name": "动画期间礼物点击被屏蔽",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "动画期间彩灯点击被屏蔽",
+      "pass": true,
+      "detail": "{\"beforeLight\":0,\"afterLight\":0}"
+    },
+    {
+      "name": "动画期间星星彩蛋被屏蔽",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "动画期间烟花被屏蔽",
+      "pass": true,
+      "detail": "{\"beforeSpark\":0,\"afterSpark\":0}"
+    },
+    {
+      "name": "入场心形在 0.89 清晰显现",
+      "pass": true,
+      "detail": "{\"intro\":0.89,\"morph\":1}"
+    },
+    {
+      "name": "动画结束后视角控制恢复",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "动画结束后文字淡入",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "入场心形结束后复位",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "结束后 9 个礼物全部可见",
+      "pass": true,
+      "detail": "9"
+    },
+    {
+      "name": "360° 方位角无限制",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "结束后礼物点击打开祝福",
+      "pass": true,
+      "detail": "{\"open\":true,\"text\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\",\"expected\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\"}"
+    },
+    {
+      "name": "祝福文案与礼物对应",
+      "pass": true,
+      "detail": "{\"got\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\",\"expected\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\"}"
+    },
+    {
+      "name": "祝福卡片可关闭",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "结束后彩灯点击可换色并产生粒子",
+      "pass": true,
+      "detail": "{\"c0\":0,\"idx\":1,\"particles\":55}"
+    },
+    {
+      "name": "结束后星星彩蛋正常",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "结束后空白点击触发烟花",
+      "pass": true,
+      "detail": "{\"s0\":187,\"s1\":266}"
+    },
+    {
+      "name": "音乐开关可切换",
+      "pass": true,
+      "detail": "{\"m0\":false,\"m1\":true}"
+    },
+    {
+      "name": "刷新后入场动画重新播放",
+      "pass": true,
+      "detail": "{\"intro\":0.07679761905045736,\"controls\":false}"
+    },
+    {
+      "name": "运行期间无脚本错误",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "errors": []
+}

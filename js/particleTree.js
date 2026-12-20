@@ -44,6 +44,7 @@ const POINT_VERT = /* glsl */ `
   attribute vec3 aStart;
   attribute vec3 aColor;
   attribute vec4 aSeed;
+  attribute vec4 aFlow; // x:轨道半径 y:轨道高度 z:角速度 w:弧线凸起幅度
 
   uniform float uTime;
   uniform float uIntro;
@@ -56,32 +57,57 @@ const POINT_VERT = /* glsl */ `
   varying float vAlpha;
 
   void main() {
-    // aSeed.z 是“生长阈值”：越靠下的粒子越早出现，形成自下而上的生长
-    float grow = smoothstep(aSeed.z, aSeed.z + 0.24, uIntro);
     float ph = aSeed.y * 6.2831853;
+
+    // ===== 电影感入场分幕（uIntro 0~1 对应约 8 秒）=====
+    // 第一幕 0.08~0.36：粒子从画面四周与远处错落涌现，先卷入旋转光环
+    float emerge = smoothstep(0.08 + aSeed.y * 0.10, 0.28 + aSeed.y * 0.10, uIntro);
+    // 第三幕 0.34~0.87：按高度自下而上汇聚生长，落位到树身
+    float grow = smoothstep(0.34 + aSeed.z * 0.48, 0.58 + aSeed.z * 0.48, uIntro);
 
     vec3 target = position;
     target.x += sin(uTime * 0.72 + ph) * 0.02 * grow;
     target.y += sin(uTime * 1.08 + ph * 1.7) * 0.014 * grow;
     target.z += cos(uTime * 0.66 + ph) * 0.02 * grow;
 
-    // 汇聚阶段：从各自起点飞向树身，同时带一点螺旋扰动
-    vec3 p = mix(aStart, target, grow);
-    float swirl = (1.0 - grow) * 0.55;
-    p.x += sin(uTime * 1.1 + ph) * swirl * 0.42;
-    p.z += cos(uTime * 1.1 + ph) * swirl * 0.42;
+    // 第二幕：粒子在几道不同高度/半径的轨道上旋转，随汇聚逐渐加速
+    float ang = aFlow.z * uTime * (0.55 + 1.5 * smoothstep(0.16, 0.66, uIntro)) + ph;
+    vec3 orbit = vec3(
+      cos(ang) * aFlow.x,
+      aFlow.y + sin(ang * 2.0 + ph) * 0.10,
+      sin(ang) * aFlow.x
+    );
+
+    // 远处起点 → 旋转轨道 → 树身：三段混合，避免直线飞行
+    vec3 p = mix(aStart, orbit, emerge);
+    p = mix(p, target, grow);
+
+    // 螺旋扭转：汇聚途中绕中心旋转，落位后自然归零（无跳变）
+    float twist = (1.0 - grow) * (0.42 + aFlow.z * 0.85);
+    float cs = cos(twist), sn = sin(twist);
+    p.xz = mat2(cs, -sn, sn, cs) * p.xz;
+
+    // 弧线凸起：汇聚中途向外拱起，形成柔和的空间曲线与纵深感
+    vec3 arcDir = normalize(vec3(-sin(ang), 0.34, cos(ang)) + vec3(0.0001));
+    p += arcDir * aFlow.w * sin(grow * 3.14159265) * (1.0 - grow);
+
+    // 落位后少量粒子继续缓慢环绕树身，保持场景呼吸感
+    float roamer = step(0.965, aSeed.y) * smoothstep(0.88, 1.0, uIntro);
+    p.x += cos(uTime * 0.26 + ph) * roamer * 0.42;
+    p.z += sin(uTime * 0.26 + ph) * roamer * 0.42;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
 
-    float twinkle = 0.78 + 0.22 * sin(uTime * (1.5 + aSeed.y * 2.2) + ph);
+    float twinkle = 0.72 + 0.28 * sin(uTime * (1.5 + aSeed.y * 2.2) + ph);
     float perspective = 9.0 / max(1.0, -mv.z);
-    gl_PointSize = clamp(uSize * aSeed.x * grow * perspective * (0.82 + 0.18 * twinkle), 0.0, 24.0) * uPixelRatio;
+    float visible = emerge;
+    gl_PointSize = clamp(uSize * aSeed.x * visible * perspective * (0.82 + 0.18 * twinkle), 0.0, 24.0) * uPixelRatio;
 
     // 心形显现时压暗树尖附近粒子，避免心形被密集亮点淹没
     float topFade = 1.0 - uHeartDim * smoothstep(3.05, 3.9, position.y);
-    vColor = aColor * (0.42 + 0.58 * uBright) * (0.82 + 0.18 * twinkle) * aSeed.w * topFade;
-    vAlpha = grow * (0.24 + 0.46 * twinkle) * (0.4 + 0.6 * uBright) * topFade;
+    vColor = aColor * (0.40 + 0.60 * uBright) * (0.82 + 0.18 * twinkle) * aSeed.w * topFade;
+    vAlpha = visible * (0.22 + 0.44 * twinkle) * (0.38 + 0.62 * uBright) * topFade;
   }
 `;
 
@@ -147,6 +173,7 @@ export function createParticleTree(parent, options = {}) {
   const starts = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const seeds = new Float32Array(count * 4);
+  const flows = new Float32Array(count * 4); // 轨道半径/高度/角速度/弧线幅度
 
   for (let i = 0; i < count; i++) {
     // tier：0 底部 → 1 树顶；幂次让底部粒子更密，轮廓更饱满
@@ -189,9 +216,19 @@ export function createParticleTree(parent, options = {}) {
     colors[i * 3 + 2] = c.b;
 
     seeds[i * 4] = (0.58 + random() * 0.82) * (1 - 0.14 * tier); // 尺寸，树顶略小避免堆叠
-    seeds[i * 4 + 1] = random();                         // 闪烁相位
+    seeds[i * 4 + 1] = random();                         // 闪烁相位 / 出场错落
     seeds[i * 4 + 2] = tier * 0.5 + random() * 0.1;      // 生长阈值（下先上后）
     seeds[i * 4 + 3] = 0.72 + random() * 0.4;            // 亮度
+
+    // 每颗粒子属于三道高度/半径不同的光环之一，角速度有正有负，形成交织星尘
+    const ring = i % 3;
+    const orbitR = [2.42, 1.66, 0.98][ring] * (0.84 + random() * 0.32);
+    const orbitY = [0.78, 1.88, 2.92][ring] + (random() - 0.5) * 0.34;
+    const orbitSpeed = [0.21, -0.30, 0.43][ring] * (0.78 + random() * 0.44);
+    flows[i * 4] = orbitR;
+    flows[i * 4 + 1] = orbitY;
+    flows[i * 4 + 2] = orbitSpeed;
+    flows[i * 4 + 3] = (random() - 0.5) * 0.92;          // 弧线凸起，正负交错
   }
 
   const geo = new THREE.BufferGeometry();
@@ -199,6 +236,7 @@ export function createParticleTree(parent, options = {}) {
   geo.setAttribute('aStart', new THREE.BufferAttribute(starts, 3));
   geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
+  geo.setAttribute('aFlow', new THREE.BufferAttribute(flows, 4));
   geo.computeBoundingSphere();
 
   const uniforms = {
@@ -253,6 +291,29 @@ export function createParticleTree(parent, options = {}) {
     baseGlow.scale.setScalar(4.2);
     group.add(baseGlow);
   }
+
+  // ---------- 微弱星光：开场第一幕的深梅紫空间点缀（单个 Points，非逐粒子 Mesh）----------
+  const starCount = Math.max(48, Math.round(count * 0.016));
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const a = random() * TWO_PI;
+    const u = random() * 2 - 1;
+    const r = 17 + random() * 11;
+    const s = Math.sqrt(Math.max(0, 1 - u * u));
+    starPos[i * 3] = r * s * Math.cos(a);
+    starPos[i * 3 + 1] = 1.2 + u * r * 0.55;
+    starPos[i * 3 + 2] = r * s * Math.sin(a);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({
+    color: 0xffe9f7, size: 0.14, map: glowTexture || null,
+    transparent: true, opacity: 0.3, depthWrite: false,
+    blending: THREE.AdditiveBlending, sizeAttenuation: true, toneMapped: false
+  });
+  const starfield = new THREE.Points(starGeo, starMat);
+  starfield.frustumCulled = false;
+  group.add(starfield);
 
   // ---------- 树顶心形粒子 ----------
   const heartGeo = new THREE.BufferGeometry();
@@ -319,11 +380,11 @@ export function createParticleTree(parent, options = {}) {
   let heartBurst = false;
   let lastMorph = 0;
   const api = {
-    group, points, halos, heart,
+    group, points, halos, heart, starfield,
     get heartMorph() { return heartMorph; },
     get heartBurst() { return heartBurst; },
     onHeartBurst: null,
-    stats: { particles: count, halos: halos.length, heartParticles: heartCount }
+    stats: { particles: count, halos: halos.length, heartParticles: heartCount, starfield: starCount }
   };
 
   function update(elapsed, dt, intro) {
@@ -331,40 +392,46 @@ export function createParticleTree(parent, options = {}) {
     uniforms.uTime.value = elapsed;
     heartUniforms.uTime.value = elapsed;
 
-    // 开场分段：光环先出现，粒子随后汇聚生长，最后整体提亮
-    uniforms.uIntro.value = THREE.MathUtils.smoothstep(t, 0.1, 0.86);
-    uniforms.uBright.value = 0.28 + 0.72 * THREE.MathUtils.smoothstep(t, 0.66, 1);
+    // 着色器内部按 uIntro 自行分幕，这里传原始进度；亮度在 6~8 秒逐步增强
+    uniforms.uIntro.value = t;
+    uniforms.uBright.value = 0.22 + 0.78 * THREE.MathUtils.smoothstep(t, 0.66, 0.95);
 
-    // 光环先出现：开场第一帧就有可见光环，随后增强
-    const haloFade = 0.42 + 0.58 * THREE.MathUtils.smoothstep(t, 0.0, 0.16);
-    const haloSteady = 1 - 0.55 * THREE.MathUtils.smoothstep(t, 0.72, 1);
+    // 光环：0~0.16 先亮起，0.16~0.70 随汇聚加速，末尾收敛为装饰环
+    const haloFade = THREE.MathUtils.smoothstep(t, 0.0, 0.16);
+    const haloSteady = 1 - 0.42 * THREE.MathUtils.smoothstep(t, 0.82, 1);
+    const haloSpin = 0.10 + 1.45 * THREE.MathUtils.smoothstep(t, 0.16, 0.70);
     halos.forEach((h, i) => {
       const d = h.userData;
-      h.rotation.z = elapsed * d.speed * TWO_PI * 0.12 + i * 0.7;
+      h.rotation.z = elapsed * d.speed * TWO_PI * haloSpin + i * 0.7;
       h.rotation.x = d.tilt + Math.sin(elapsed * 0.35 + i) * 0.06;
       h.material.opacity = d.opacity * haloFade * haloSteady *
-        (0.86 + Math.sin(elapsed * 1.4 + i * 1.3) * 0.14);
+        (0.82 + Math.sin(elapsed * 1.6 + i * 1.3) * 0.18);
     });
     if (baseGlow) {
-      baseGlow.material.opacity = 0.28 * haloFade * (0.8 + 0.2 * Math.sin(elapsed * 0.9));
+      baseGlow.material.opacity = 0.30 * haloFade * (0.8 + 0.2 * Math.sin(elapsed * 0.9));
     }
+    // 微弱星光：第一幕最亮，随后淡入背景持续闪烁
+    starMat.opacity = 0.13 + 0.30 * (1 - THREE.MathUtils.smoothstep(t, 0.04, 0.46)) *
+      (0.85 + Math.sin(elapsed * 0.7) * 0.15);
 
-    // 开场结束后：星星闪烁一会儿，再变形成心形，保持一段时间后回到星星
+    // 树顶：入场第 6.9~7.6 秒短暂变成心形，随后恢复并进入常规 16 秒循环
+    const introHeart = t < 1
+      ? THREE.MathUtils.smoothstep(t, 0.82, 0.87) * (1 - THREE.MathUtils.smoothstep(t, 0.91, 0.97))
+      : 0;
     if (introDoneAt < 0 && t >= 1) introDoneAt = elapsed;
+    let cycleMorph = 0;
     if (introDoneAt >= 0) {
       const since = elapsed - introDoneAt - 1.2;
-      if (since < 0) {
-        heartMorph = 0;
-      } else {
+      if (since >= 0) {
         const cycle = since % 16;
-        if (cycle < 1.2) heartMorph = THREE.MathUtils.smoothstep(cycle, 0, 1.2);
-        else if (cycle < 4.2) heartMorph = 1;
-        else if (cycle < 5.4) heartMorph = 1 - THREE.MathUtils.smoothstep(cycle - 4.2, 0, 1.2);
-        else heartMorph = 0;
+        if (cycle < 1.2) cycleMorph = THREE.MathUtils.smoothstep(cycle, 0, 1.2);
+        else if (cycle < 4.2) cycleMorph = 1;
+        else if (cycle < 5.4) cycleMorph = 1 - THREE.MathUtils.smoothstep(cycle - 4.2, 0, 1.2);
       }
     }
+    heartMorph = Math.max(introHeart, cycleMorph);
     heartUniforms.uMorph.value = heartMorph;
-    heartUniforms.uOpacity.value = (introDoneAt >= 0 ? 1 : 0) * (0.35 + 0.65 * heartMorph);
+    heartUniforms.uOpacity.value = (introDoneAt >= 0 || introHeart > 0 ? 1 : 0) * (0.35 + 0.65 * heartMorph);
     uniforms.uHeartDim.value = heartMorph * 0.82;
     heartBurst = false;
     if (lastMorph < 0.5 && heartMorph >= 0.5 && api.onHeartBurst) {

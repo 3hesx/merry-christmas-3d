@@ -23,7 +23,9 @@ export const QUALITY = {
   bloomThreshold: 0.78,
   fireworkParticles: LOW_POWER ? 42 : 78,
   starBurstParticles: LOW_POWER ? 70 : 130,
-  maxMouseSparks: LOW_POWER ? 50 : 130
+  maxMouseSparks: LOW_POWER ? 50 : 130,
+  // 电影感入场动画总时长（秒）：桌面约 8.4 秒，手机略短以控制等待
+  introDuration: LOW_POWER ? 7.4 : 8.4
 };
 
 // 彩灯可切换的四种颜色：玫瑰粉、紫罗兰、银白、玫瑰金（与粒子树同色系）

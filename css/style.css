@@ -65,7 +65,11 @@ html, body {
   padding: 0 18px;
   opacity: 0;
   transform: translateY(-10px);
-  animation: rise 1.6s var(--ease) 1.1s forwards;
+  /* 由入场动画进度控制，不再按页面加载时间自动出现 */
+  animation: none;
+}
+#brand.revealed {
+  animation: rise 1.6s var(--ease) forwards;
 }
 
 #brand .eyebrow {
@@ -116,7 +120,11 @@ html, body {
   color: rgba(203, 224, 241, .58);
   pointer-events: none;
   opacity: 0;
-  animation: fadeIn 1.4s ease 2.2s forwards;
+  /* 与标题一起，在入场动画最后一幕淡入 */
+  animation: none;
+}
+#hint.revealed {
+  animation: fadeIn 1.4s ease forwards;
 }
 
 #hint .dot {

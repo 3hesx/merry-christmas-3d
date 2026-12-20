@@ -1,0 +1,15 @@
+{
+  "mode": "desktop",
+  "viewport": "1440x900",
+  "configuredDuration": 8.4,
+  "measuredDuration": 7.6,
+  "averageFps": 3,
+  "renderer": "SwiftShader software rendering (reference only)",
+  "stats": {
+    "particles": 8000,
+    "halos": 3,
+    "heartParticles": 320,
+    "starfield": 128
+  },
+  "errors": []
+}

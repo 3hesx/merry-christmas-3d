@@ -105,7 +105,8 @@ export function createTree(scene) {
       paletteIndex: i % LIGHT_PALETTES.length,
       pulse: 0,
       phase: random() * Math.PI * 2,
-      threshold: (i / QUALITY.lightCount) * 0.78,
+      // 彩灯点亮时序对齐入场「树体点亮」阶段：intro 0.50 起依次亮起，1.0 前全亮
+      threshold: 0.5 + (i / QUALITY.lightCount) * 0.36,
       on: 0
     };
     hit.userData.light = light;
@@ -256,11 +257,13 @@ export function createTree(scene) {
     particles.update(elapsed, dt, intro);
     if (particles.heartBurst && typeof onHeartBurst === 'function') onHeartBurst();
     const heartFade = 1 - particles.heartMorph * 0.94;
-    // 心形显现时同步压暗可点击彩灯，避免大光斑盖住心形轮廓（彩灯仍可点击）
+    // 彩灯随树体点亮才浮现；心形显现时再压暗，避免大光斑盖住心形轮廓（仍可点击）
     const lightHeartFade = 0.25 + 0.75 * heartFade;
 
     for (const light of lights) {
       const on = Math.min(1, Math.max(0, (intro - light.threshold) / 0.13));
+      // 每颗灯只在自身点亮时刻出现：未到时刻隐藏灯珠，避免在粉色光晕上留下黑色小点
+      light.mesh.visible = on > 0.01;
       light.on = on;
       const twinkle = 0.86 + Math.sin(elapsed * 1.6 + light.phase) * 0.12 + Math.sin(elapsed * 3.9 + light.phase * 2) * 0.05;
       light.pulse = Math.max(0, light.pulse - dt * 1.8);
@@ -276,14 +279,17 @@ export function createTree(scene) {
         (0.95 + Math.sin(elapsed * 2.2 + i) * 0.05);
     });
 
+    // 礼物随树体从底部生长时一并浮现，避免开场就摆满完整场景
+    const giftReveal = THREE.MathUtils.smoothstep(Math.min(1, intro), 0.32, 0.62);
     for (const gift of gifts) {
       const u = gift.userData;
+      gift.visible = giftReveal > 0.01;
       u.hover += ((u.hovered ? 1 : 0) - u.hover) * Math.min(1, dt * 9);
       u.bounce = Math.max(0, u.bounce - dt * 1.5);
       const k = 1 - u.bounce;
       const jump = u.bounce > 0 ? Math.max(0, Math.sin(Math.PI * k)) * 0.22 : 0;
       gift.position.y = u.baseY + jump + u.hover * 0.045 + Math.sin(elapsed * 1.8 + u.phase) * u.hover * 0.012;
-      gift.scale.setScalar(1 + u.hover * 0.075 + jump * 0.16);
+      gift.scale.setScalar((1 + u.hover * 0.075 + jump * 0.16) * giftReveal);
       gift.rotation.z = Math.sin(elapsed * 2.1 + u.phase) * u.hover * 0.035;
       u.glow.material.opacity = u.hover * 0.42 + u.bounce * 0.34;
       u.glow.scale.setScalar(0.85 + u.hover * 0.32 + u.bounce * 0.42);
@@ -296,7 +302,8 @@ export function createTree(scene) {
     const flare = 1 + starBoost * 1.8;
     starMat.emissiveIntensity = (0.35 + starOn * starBaseEmissive) * flare *
       (0.94 + Math.sin(elapsed * 1.7) * 0.06);
-    starMat.opacity = heartFade;
+    // 树顶星星在最后一幕才真正亮起：随 starOn 渐显，心形出现时再让位
+    starMat.opacity = heartFade * (0.1 + 0.9 * starOn);
     starMesh.scale.setScalar(0.55 + heartFade * 0.45);
     starGlowMat.opacity = starOn * (0.68 + starBoost * 0.28) * heartFade;
     starGlow.scale.setScalar((1.5 + starBoost * 1.4) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));

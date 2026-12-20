@@ -139,6 +139,8 @@ function boot() {
   controls.update();
 
   function resetView() {
+    // 入场动画期间相机由电影镜头控制，禁用手动复位
+    if (intro < 1) return;
     camera.position.set(0, CAM_Y, HOME_Z);
     controls.target.set(0, TARGET_Y, 0);
     controls.update();
@@ -193,7 +195,8 @@ function boot() {
   }
 
   function updateGiftHover(x, y) {
-    if (ui.isBlessingOpen()) { clearGiftHover(); return; }
+    // 入场动画尚未结束时不接受礼物悬停
+    if (intro < 1 || ui.isBlessingOpen()) { clearGiftHover(); return; }
     const idx = pickGift(x, y);
     if (idx === hoveredGift) return;
     clearGiftHover();
@@ -214,6 +217,8 @@ function boot() {
   }
 
   function handleTap(x, y) {
+    // 入场动画期间屏蔽礼物/彩灯/星星/烟花，结束后自动恢复
+    if (intro < 1) return;
     // 祝福卡片打开时，屏蔽烟花 / 彩灯 / 星星等一切场景点击
     if (ui.isBlessingOpen()) return;
     ndc.x = (x / window.innerWidth) * 2 - 1;
@@ -258,7 +263,7 @@ function boot() {
   canvas.addEventListener('pointercancel', () => { down = null; clearGiftHover(); });
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') {
-      fx.spark(e.clientX, e.clientY);
+      if (intro >= 1) fx.spark(e.clientX, e.clientY);
       updateGiftHover(e.clientX, e.clientY);
     } else if (down) {
       fx.spark(e.clientX, e.clientY);
@@ -311,6 +316,8 @@ function boot() {
       camera.position.z = lerp(HOME_Z + 1.8, HOME_Z, easeOutCubic(intro));
       controls.enabled = intro >= 1;
       controls.update();
+      introTextRevealed = intro >= 0.92;
+      ui.setIntroText(introTextRevealed);
     }
   };
 
@@ -319,6 +326,7 @@ function boot() {
   let elapsed = 0;
   let intro = 0;
   let introFrozen = false;
+  let introTextRevealed = false;
   let ready = false;
   let frameCount = 0;
 
@@ -333,9 +341,14 @@ function boot() {
     elapsed += timeDt;
 
     if (intro < 1 && !introFrozen) {
-      intro = Math.min(1, intro + timeDt / (LOW_POWER ? 3.2 : 4.2));
+      intro = Math.min(1, intro + timeDt / QUALITY.introDuration);
       camera.position.z = lerp(HOME_Z + 1.8, HOME_Z, easeOutCubic(intro));
       if (intro >= 1) controls.enabled = true;
+    }
+    // 约 7.7 秒（进度的 92%）文字淡入；冻结验收时由 setIntro 同步控制
+    if ((intro >= 0.92) !== introTextRevealed) {
+      introTextRevealed = intro >= 0.92;
+      ui.setIntroText(introTextRevealed);
     }
 
     controls.update();

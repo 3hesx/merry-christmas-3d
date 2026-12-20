@@ -1,0 +1,340 @@
+{
+  "version": "v4-cinematic-intro",
+  "title": "第四轮：电影感浪漫入场动画",
+  "overview": {
+    "desktopRegression": "21/21",
+    "mobileRegression": "21/21",
+    "noScriptErrorsDesktop": true,
+    "noScriptErrorsMobile": true
+  },
+  "animation": {
+    "configuredDurationSec": {
+      "desktop": 8.4,
+      "mobile": 7.4
+    },
+    "measuredDurationSec": {
+      "desktop": 7.6,
+      "mobile": 6.21
+    },
+    "averageFpsSoftwareRenderer": {
+      "desktop": 3,
+      "mobile": 10.1
+    },
+    "note": "帧率来自 SwiftShader 软件渲染，仅供相对参考，不代表真实 GPU 性能",
+    "stages": [
+      {
+        "progress": 0.0,
+        "label": "深梅紫空间 / 雪花与微弱星光"
+      },
+      {
+        "progress": 0.18,
+        "label": "粒子涌现 / 发光光环成形"
+      },
+      {
+        "progress": 0.36,
+        "label": "光环加速 / 粒子环绕"
+      },
+      {
+        "progress": 0.54,
+        "label": "粒子汇聚 / 树体自下而上生长"
+      },
+      {
+        "progress": 0.71,
+        "label": "树体点亮 / 星星渐亮"
+      },
+      {
+        "progress": 0.83,
+        "label": "树体提亮 / 星星进入心形过渡"
+      },
+      {
+        "progress": 0.89,
+        "label": "心形清晰显现 / 星星与彩灯让位"
+      },
+      {
+        "progress": 1.0,
+        "label": "星星复位 / 文字淡入 / 交互恢复"
+      }
+    ]
+  },
+  "verification": {
+    "introInteractionBlocked": true,
+    "interactionRestored": true,
+    "refreshReplays": true,
+    "heartCycleCoexists": true,
+    "heartCycleEvidence": "intro=1 后 heartMorph: 0 -> 1 (~2.6s) -> 1 (~5s) -> 0.008 (~7s)",
+    "giftBlessingsFixed": true,
+    "full360Rotation": true
+  },
+  "particles": {
+    "desktop": {
+      "particles": 8000,
+      "halos": 3,
+      "heartParticles": 320,
+      "starfield": 128
+    },
+    "mobile": {
+      "particles": 3600,
+      "halos": 3,
+      "heartParticles": 180,
+      "starfield": 58
+    }
+  },
+  "regression": {
+    "desktop": {
+      "mode": "desktop",
+      "viewport": "1440x900",
+      "results": [
+        {
+          "name": "加载后入场自动推进中",
+          "pass": true,
+          "detail": "{\"intro\":0.14626190476474307,\"controls\":false,\"frames\":5}"
+        },
+        {
+          "name": "动画期间视角控制禁用",
+          "pass": true,
+          "detail": "false"
+        },
+        {
+          "name": "动画期间礼物点击被屏蔽",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "动画期间彩灯点击被屏蔽",
+          "pass": true,
+          "detail": "{\"beforeLight\":0,\"afterLight\":0}"
+        },
+        {
+          "name": "动画期间星星彩蛋被屏蔽",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "动画期间烟花被屏蔽",
+          "pass": true,
+          "detail": "{\"beforeSpark\":0,\"afterSpark\":0}"
+        },
+        {
+          "name": "入场心形在 0.89 清晰显现",
+          "pass": true,
+          "detail": "{\"intro\":0.89,\"morph\":1}"
+        },
+        {
+          "name": "动画结束后视角控制恢复",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "动画结束后文字淡入",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "入场心形结束后复位",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "name": "结束后 9 个礼物全部可见",
+          "pass": true,
+          "detail": "9"
+        },
+        {
+          "name": "360° 方位角无限制",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "结束后礼物点击打开祝福",
+          "pass": true,
+          "detail": "{\"open\":true,\"text\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\",\"expected\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\"}"
+        },
+        {
+          "name": "祝福文案与礼物对应",
+          "pass": true,
+          "detail": "{\"got\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\",\"expected\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\"}"
+        },
+        {
+          "name": "祝福卡片可关闭",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "结束后彩灯点击可换色并产生粒子",
+          "pass": true,
+          "detail": "{\"c0\":0,\"idx\":1,\"particles\":55}"
+        },
+        {
+          "name": "结束后星星彩蛋正常",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "结束后空白点击触发烟花",
+          "pass": true,
+          "detail": "{\"s0\":187,\"s1\":266}"
+        },
+        {
+          "name": "音乐开关可切换",
+          "pass": true,
+          "detail": "{\"m0\":false,\"m1\":true}"
+        },
+        {
+          "name": "刷新后入场动画重新播放",
+          "pass": true,
+          "detail": "{\"intro\":0.07679761905045736,\"controls\":false}"
+        },
+        {
+          "name": "运行期间无脚本错误",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "errors": []
+    },
+    "mobile": {
+      "mode": "mobile",
+      "viewport": "390x844 touch",
+      "results": [
+        {
+          "name": "加载后入场自动推进中",
+          "pass": true,
+          "detail": "{\"intro\":0.2093243243243243,\"controls\":false,\"frames\":9}"
+        },
+        {
+          "name": "动画期间视角控制禁用",
+          "pass": true,
+          "detail": "false"
+        },
+        {
+          "name": "动画期间礼物点击被屏蔽",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "动画期间彩灯点击被屏蔽",
+          "pass": true,
+          "detail": "{\"beforeLight\":0,\"afterLight\":0}"
+        },
+        {
+          "name": "动画期间星星彩蛋被屏蔽",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "动画期间烟花被屏蔽",
+          "pass": true,
+          "detail": "{\"beforeSpark\":0,\"afterSpark\":0}"
+        },
+        {
+          "name": "入场心形在 0.89 清晰显现",
+          "pass": true,
+          "detail": "{\"intro\":0.89,\"morph\":1}"
+        },
+        {
+          "name": "动画结束后视角控制恢复",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "动画结束后文字淡入",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "入场心形结束后复位",
+          "pass": true,
+          "detail": "0"
+        },
+        {
+          "name": "结束后 9 个礼物全部可见",
+          "pass": true,
+          "detail": "9"
+        },
+        {
+          "name": "360° 方位角无限制",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "结束后礼物点击打开祝福",
+          "pass": true,
+          "detail": "{\"open\":true,\"text\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\",\"expected\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\"}"
+        },
+        {
+          "name": "祝福文案与礼物对应",
+          "pass": true,
+          "detail": "{\"got\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\",\"expected\":\"愿你拆开这一份小小的惊喜，也拆开一整年的温柔。Merry Christmas，愿好事总在不经意间发生。\"}"
+        },
+        {
+          "name": "祝福卡片可关闭",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "结束后彩灯点击可换色并产生粒子",
+          "pass": true,
+          "detail": "{\"c0\":0,\"idx\":1,\"particles\":41}"
+        },
+        {
+          "name": "结束后星星彩蛋正常",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "结束后空白点击触发烟花",
+          "pass": true,
+          "detail": "{\"s0\":90,\"s1\":113}"
+        },
+        {
+          "name": "音乐开关可切换",
+          "pass": true,
+          "detail": "{\"m0\":false,\"m1\":true}"
+        },
+        {
+          "name": "刷新后入场动画重新播放",
+          "pass": true,
+          "detail": "{\"intro\":0.2454594594562376,\"controls\":false}"
+        },
+        {
+          "name": "运行期间无脚本错误",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "errors": []
+    }
+  },
+  "performance": {
+    "desktop": {
+      "mode": "desktop",
+      "viewport": "1440x900",
+      "configuredDuration": 8.4,
+      "measuredDuration": 7.6,
+      "averageFps": 3,
+      "renderer": "SwiftShader software rendering (reference only)",
+      "stats": {
+        "particles": 8000,
+        "halos": 3,
+        "heartParticles": 320,
+        "starfield": 128
+      },
+      "errors": []
+    },
+    "mobile": {
+      "mode": "mobile",
+      "viewport": "390x844 (touch)",
+      "configuredDuration": 7.4,
+      "measuredDuration": 6.21,
+      "averageFps": 10.1,
+      "renderer": "SwiftShader software rendering (reference only)",
+      "stats": {
+        "particles": 3600,
+        "halos": 3,
+        "heartParticles": 180,
+        "starfield": 58
+      },
+      "errors": []
+    }
+  }
+}
