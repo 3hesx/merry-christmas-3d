@@ -10,9 +10,10 @@ export const REDUCED_MOTION =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const QUALITY = {
-  treeTiers: LOW_POWER ? 8 : 10,
-  needleCount: LOW_POWER ? 460 : 1150,
-  frostCount: LOW_POWER ? 90 : 220,
+  treeTiers: LOW_POWER ? 7 : 9,
+  // 枝条化树冠：实例数是“针叶簇”数量，每簇由多片松针组成
+  needleCount: LOW_POWER ? 680 : 1450,
+  frostCount: LOW_POWER ? 70 : 190,
   ornamentCount: LOW_POWER ? 34 : 54,
   lightCount: LOW_POWER ? 46 : 86,
   snowCount: LOW_POWER ? 170 : 380,

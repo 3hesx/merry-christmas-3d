@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merry Christmas — 第二轮视觉质量优化对比</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a1220; --panel:#111d30; --line:#263a55; --text:#e8f0fb; --muted:#93a7c4; --gold:#e8c98a; --ice:#8fd7ff; --ok:#7ee2a8; --bad:#ff8f8f; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 20px 80px; background:var(--bg); color:var(--text); font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:1280px; margin:0 auto; }
+  h1 { font-size:30px; margin:0 0 6px; color:var(--gold); font-weight:600; letter-spacing:.5px; }
+  .sub { color:var(--muted); margin-bottom:28px; }
+  .summary { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:34px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 20px; min-width:190px; }
+  .card .n { font-size:26px; font-weight:700; color:var(--ok); }
+  .card .l { color:var(--muted); font-size:13px; }
+  h2 { font-size:19px; margin:38px 0 14px; color:var(--ice); font-weight:600; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .triple { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  figure { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  figure img { width:100%; display:block; background:#000; }
+  figcaption { padding:10px 14px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); }
+  figcaption b { color:var(--text); font-weight:600; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; margin-right:8px; }
+  .tag.before { background:rgba(255,143,143,.14); color:var(--bad); border:1px solid rgba(255,143,143,.35); }
+  .tag.after { background:rgba(126,226,168,.14); color:var(--ok); border:1px solid rgba(126,226,168,.35); }
+  .tag.view { background:rgba(143,215,255,.14); color:var(--ice); border:1px solid rgba(143,215,255,.35); }
+  .note { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:10px; padding:14px 18px; color:var(--muted); margin:20px 0; }
+  .note b { color:var(--gold); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .grid figure { border-radius:10px; }
+  @media (max-width:760px) { .pair,.triple,.grid { grid-template-columns:1fr; } h1 { font-size:24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Merry Christmas — 第二轮视觉质量优化</h1>
+  <div class="sub">重建树枝化松树冠层、礼物环形分布、移除壁炉按角度切换可见性，并把剖面式房间改为稳定的开放式展示空间。</div>
+
+  <div class="summary">
+    <div class="card"><div class="n">9 / 9</div><div class="l">角度礼物全部可见</div></div>
+    <div class="card"><div class="n">18 / 18</div><div class="l">原有功能回归通过</div></div>
+    <div class="card"><div class="n">12 / 12</div><div class="l">礼物祝福回归通过</div></div>
+    <div class="card"><div class="n">0</div><div class="l">控制台错误</div></div>
+  </div>
+
+  <h2>正面：从“圆台插尖刺”到自然松树</h2>
+  <div class="pair">
+    <figure><img src="before-front.png" alt="优化前的尖刺树"><figcaption><span class="tag before">优化前</span><b>圆锥 + 放射尖刺</b>，枝叶层次缺失</figcaption></figure>
+    <figure><img src="front.png" alt="优化后的松树正面"><figcaption><span class="tag after">优化后</span><b>正面 0°</b>，多层弯曲枝条 + 多角度针叶簇</figcaption></figure>
+  </div>
+
+  <h2>正面 / 侧面 / 背面：三个方向的树形一致性</h2>
+  <div class="triple">
+    <figure><img src="front.png" alt="正面"><figcaption><span class="tag view">正面</span><b>0°</b> 枝条分层，装饰嵌入枝层</figcaption></figure>
+    <figure><img src="side.png" alt="侧面"><figcaption><span class="tag view">侧面</span><b>90°</b> 不呈柱状，冠层饱满</figcaption></figure>
+    <figure><img src="back.png" alt="背面"><figcaption><span class="tag view">背面</span><b>180°</b> 树形一致，礼物仍在</figcaption></figure>
+  </div>
+
+  <div class="note"><b>视觉结论：</b>用户反馈的三个问题均已解决 —— 树不再像“圆台上插了几根尖刺”；旋转到背面时 9 个礼物依然全部存在；壁炉不再随视角突然出现或消失。侧面视角不再像柱子，树冠内部饱满，无墙体遮挡主体。</div>
+
+  <h2>360° 九角度（桌面）</h2>
+  <div class="grid">
+    <figure><img src="angle-000.png" alt="0 度"><figcaption><b>0°</b></figcaption></figure>
+    <figure><img src="angle-045.png" alt="45 度"><figcaption><b>45°</b></figcaption></figure>
+    <figure><img src="angle-090.png" alt="90 度"><figcaption><b>90°</b></figcaption></figure>
+    <figure><img src="angle-135.png" alt="135 度"><figcaption><b>135°</b></figcaption></figure>
+    <figure><img src="angle-180.png" alt="180 度"><figcaption><b>180°</b></figcaption></figure>
+    <figure><img src="angle-225.png" alt="225 度"><figcaption><b>225°</b></figcaption></figure>
+    <figure><img src="angle-270.png" alt="270 度"><figcaption><b>270°</b></figcaption></figure>
+    <figure><img src="angle-315.png" alt="315 度"><figcaption><b>315°</b></figcaption></figure>
+    <figure><img src="angle-360.png" alt="360 度"><figcaption><b>360°</b></figcaption></figure>
+  </div>
+
+  <h2>手机端 390×844</h2>
+  <div class="grid">
+    <figure><img src="mobile-000.png" alt="手机 0 度"><figcaption><b>0°</b></figcaption></figure>
+    <figure><img src="mobile-090.png" alt="手机 90 度"><figcaption><b>90°</b></figcaption></figure>
+    <figure><img src="mobile-180.png" alt="手机 180 度"><figcaption><b>180°</b></figcaption></figure>
+    <figure><img src="mobile-270.png" alt="手机 270 度"><figcaption><b>270°</b></figcaption></figure>
+    <figure><img src="mobile-360.png" alt="手机 360 度"><figcaption><b>360°</b></figcaption></figure>
+  </div>
+
+  <div class="note"><b>性能说明：</b>桌面使用 9 层 / 81 枝条 / 1450 针叶簇 / 54 装饰 / 86 彩灯；手机端降为 7 层 / 63 枝条 / 680 针叶簇 / 34 装饰 / 46 彩灯。无头 SwiftShader 软件渲染下测得桌面 2.4 fps、手机 9.16 fps，该数据不代表真实 GPU 表现；真实设备应显著更流畅。完整数据见 <code>results.json</code>。</div>
+</div>
+</body>
+</html>

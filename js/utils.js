@@ -48,6 +48,31 @@ export function makeGlowTexture() {
   return t;
 }
 
+/** 360° 开放式展示空间的夜空穹顶：渐变夜色 + 细星 */
+export function makeNightDomeTexture() {
+  const c = canvas(1024, 512);
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 512);
+  grd.addColorStop(0, '#020610');
+  grd.addColorStop(0.55, '#071629');
+  grd.addColorStop(1, '#102a44');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 1024, 512);
+  const r = rng(9821);
+  for (let i = 0; i < 520; i++) {
+    const x = r() * 1024;
+    const y = r() * 430;
+    const s = 0.35 + r() * 1.35;
+    g.fillStyle = `rgba(220,238,255,${0.18 + r() * 0.62})`;
+    g.beginPath();
+    g.arc(x, y, s, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /** 柔边雪花点 */
 export function makeSnowTexture() {
   const c = canvas(64, 64);

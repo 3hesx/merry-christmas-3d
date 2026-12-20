@@ -51,7 +51,8 @@ void main() {
 
 export function createFireplace(scene) {
   const group = new THREE.Group();
-  group.position.set(2.6, 0, -4.02);
+  // 后移到开放空间边缘：正面仍清晰可见，背面也不会挡在相机与圣诞树之间
+  group.position.set(3.4, 0, -5.6);
   scene.add(group);
 
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -193,11 +194,8 @@ export function createFireplace(scene) {
     emberGeo.attributes.position.needsUpdate = true;
   }
 
-  // 剖面可见性：相机从右后方绕到壁炉背后时隐藏壁炉外框，
-  // 否则其石材立面会挡住圣诞树主体；正面视角完全保留壁炉与火焰。
-  function updateCutaway(camera) {
-    group.visible = !(camera.position.z < -3.95 && camera.position.x > 0.5);
-  }
+  // 壁炉主体、火焰、火星与光照始终存在，不再随相机角度切换可见性。
+  function updateCutaway() {}
 
   return { group, update, updateCutaway };
 }

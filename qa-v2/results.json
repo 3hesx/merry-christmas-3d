@@ -1,0 +1,69 @@
+{
+  "title": "Merry Christmas — 第二轮视觉质量优化验收",
+  "date": "2026-12-20",
+  "summary": {
+    "treeRebuild": "圆锥+放射尖刺 → 多层弯曲枝条 + 多角度针叶簇（InstancedMesh）",
+    "gifts": "9 个礼物环形分布于树底，所有角度始终存在且可独立点击",
+    "fireplace": "移除按相机角度切换 visible 的逻辑，火焰/火星/光照保持稳定",
+    "scene": "由动态剖面改为单面墙板 + 夜空穹顶的开放式稳定空间",
+    "consoleErrors": 0
+  },
+  "geometry": {
+    "desktop": { "tiers": 9, "branches": 81, "needles": 1450, "ornaments": 54, "lights": 86 },
+    "mobile": { "tiers": 7, "branches": 63, "needles": 680, "ornaments": 34, "lights": 46 },
+    "mobileReduction": "针叶簇 -53%，装饰 -37%，彩灯 -47%，枝条 -22%"
+  },
+  "angles": [
+    { "deg": 0, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 32 },
+    { "deg": 45, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 44 },
+    { "deg": 90, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 54 },
+    { "deg": 135, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 64 },
+    { "deg": 180, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 75 },
+    { "deg": 225, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 86 },
+    { "deg": 270, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 97 },
+    { "deg": 315, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 108 },
+    { "deg": 360, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 119 }
+  ],
+  "mobileAngles": [
+    { "deg": 0, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 107 },
+    { "deg": 90, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 123 },
+    { "deg": 180, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 137 },
+    { "deg": 270, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 152 },
+    { "deg": 360, "giftsVisible": 9, "giftsOnScreen": 9, "fireplaceVisible": true, "snowVisible": true, "roomVisible": true, "frame": 167 }
+  ],
+  "visualReview": {
+    "front": "树冠呈自然松树形态，枝条分层清晰，装饰球嵌入枝层，礼物环绕树底",
+    "side": "侧面不呈柱状，冠层饱满，无墙体遮挡树主体",
+    "back": "背面树形一致，9 个礼物均可见，壁炉稳定存在，无突然消失",
+    "conclusion": "用户反馈的三个问题（尖刺感、背面礼物消失、壁炉忽隐忽现）均已解决"
+  },
+  "regression": {
+    "originalFeatures": { "total": 18, "pass": 18, "fail": 0 },
+    "giftBlessings": { "total": 12, "pass": 12, "fail": 0 },
+    "details": [
+      "首屏加载/API、无横向滚动、开场动画完成",
+      "鼠标拖动旋转、滚轮缩放、触屏旋转",
+      "彩灯点击换色+粒子、星星彩蛋、点击烟花、鼠标星光粒子",
+      "音乐开启/暂停、雪花持续飘落、壁炉火焰动态",
+      "刷新恢复、移动端布局/画布、触控按钮尺寸",
+      "礼物元数据、悬停反馈、9 个礼物触发各自祝福",
+      "卡片外部关闭、打开时屏蔽其他点击、关闭后交互恢复",
+      "移动端礼物触屏祝福与适配、无控制台错误与 4xx"
+    ]
+  },
+  "performance": {
+    "method": "Headless Edge + SwiftShader 软件渲染（非真实 GPU，仅作相对参考）",
+    "desktop": { "fps": 2.4, "framesIn5s": 12, "viewport": [1440, 900], "dpr": 1 },
+    "mobile": { "fps": 9.16, "framesIn5s": 46, "viewport": [390, 844], "dpr": 1 },
+    "note": "手机端几何量大幅降低且视口更小，软件渲染下帧率反而高于桌面端；真实 GPU 表现应显著优于此数据。无法在本次无头环境中取得真实设备帧率。"
+  },
+  "files": {
+    "comparison": "comparison.html",
+    "beforeFront": "before-front.png",
+    "front": "front.png",
+    "side": "side.png",
+    "back": "back.png",
+    "angles": "angle-000.png … angle-360.png",
+    "mobile": "mobile-000.png … mobile-360.png"
+  }
+}
