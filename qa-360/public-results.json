@@ -1,0 +1,47 @@
+[
+  {
+    "name": "公网首屏与 360° 限制",
+    "ok": true,
+    "detail": "{\"api\":true,\"intro\":1,\"minA\":\"-Infinity\",\"maxA\":\"Infinity\",\"gifts\":9}"
+  },
+  {
+    "name": "公网 0° 无遮挡",
+    "ok": true,
+    "detail": "0/13"
+  },
+  {
+    "name": "公网 90° 无遮挡",
+    "ok": true,
+    "detail": "0/13"
+  },
+  {
+    "name": "公网 135° 无遮挡",
+    "ok": true,
+    "detail": "0/13"
+  },
+  {
+    "name": "公网 180° 无遮挡",
+    "ok": true,
+    "detail": "0/13"
+  },
+  {
+    "name": "公网 270° 无遮挡",
+    "ok": true,
+    "detail": "0/13"
+  },
+  {
+    "name": "公网 360° 无遮挡",
+    "ok": true,
+    "detail": "0/13"
+  },
+  {
+    "name": "公网背面礼物祝福",
+    "ok": true,
+    "detail": "{\"open\":true,\"ok\":true}"
+  },
+  {
+    "name": "公网无控制台错误",
+    "ok": true,
+    "detail": ""
+  }
+]
