@@ -8,10 +8,12 @@ const treeRadius = (t) => 1.52 * Math.pow(1 - t, 0.86) + 0.1;
 function makeGift(w, h, d, boxColor, ribbonColor, seed) {
   const r = rng(seed);
   const gift = new THREE.Group();
-  const box = new THREE.Mesh(
-    new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshStandardMaterial({ color: boxColor, roughness: 0.42, metalness: 0.12 })
-  );
+  const boxMat = new THREE.MeshStandardMaterial({
+    color: boxColor, roughness: 0.42, metalness: 0.12,
+    emissive: new THREE.Color(boxColor).multiplyScalar(0.14),
+    emissiveIntensity: 0
+  });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
   box.position.y = h / 2;
   box.castShadow = true;
   box.receiveShadow = true;
@@ -41,6 +43,8 @@ function makeGift(w, h, d, boxColor, ribbonColor, seed) {
   bow.rotation.y = r() * 0.7;
   gift.add(bow);
 
+  gift.userData.boxMat = boxMat;
+  gift.userData.ribbonMat = ribbonMat;
   return gift;
 }
 
@@ -330,11 +334,43 @@ export function createTree(scene) {
     [0.28, 1.72, 0.6, 0.28, 0.24, 0.28],
     [-0.95, 1.08, 0.98, 0.42, 0.32, 0.38]
   ];
+  const gifts = [];
+  const giftTargets = [];
   giftDefs.forEach(([x, z, ry, w, h, d], i) => {
     const gift = makeGift(w, h, d, giftColors[i], ribbonColors[i % ribbonColors.length], 100 + i);
     gift.position.set(x, 0.02, z);
     gift.rotation.y = ry;
+
+    // 不可见碰撞盒扩大命中区域，让整只礼物都可以被 Raycaster 准确点中
+    const hit = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.max(w, 0.34) + 0.06, h + 0.18, Math.max(d, 0.34) + 0.06),
+      hitMat
+    );
+    hit.position.y = (h + 0.18) / 2;
+    hit.userData.giftIndex = i;
+    gift.add(hit);
+    giftTargets.push(hit);
+
+    // 悬停 / 点击时的柔光提示（金色与冰蓝交替）
+    const glowMat = new THREE.SpriteMaterial({
+      map: glowTex, color: i % 2 ? 0x9fdcff : 0xffd88a,
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+      depthWrite: false, toneMapped: false
+    });
+    const glow = new THREE.Sprite(glowMat);
+    glow.position.y = h * 0.62;
+    glow.scale.setScalar(0.9);
+    gift.add(glow);
+
+    gift.userData.giftIndex = i;
+    gift.userData.baseY = 0.02;
+    gift.userData.hover = 0;
+    gift.userData.hovered = false;
+    gift.userData.bounce = 0;
+    gift.userData.phase = random() * Math.PI * 2;
+    gift.userData.glow = glow;
     group.add(gift);
+    gifts.push(gift);
   });
 
   // ---------- 树裙 ----------
@@ -383,6 +419,22 @@ export function createTree(scene) {
         (0.95 + Math.sin(elapsed * 2.2 + i) * 0.05);
     });
 
+    // 礼物：悬停浮动放大发光，点击后轻微弹跳
+    for (const gift of gifts) {
+      const u = gift.userData;
+      u.hover += ((u.hovered ? 1 : 0) - u.hover) * Math.min(1, dt * 9);
+      u.bounce = Math.max(0, u.bounce - dt * 1.5);
+      const t = 1 - u.bounce;
+      const jump = u.bounce > 0 ? Math.max(0, Math.sin(Math.PI * t)) * 0.22 : 0;
+      gift.position.y = u.baseY + jump + u.hover * 0.045 + Math.sin(elapsed * 1.8 + u.phase) * u.hover * 0.012;
+      gift.scale.setScalar(1 + u.hover * 0.075 + jump * 0.16);
+      gift.rotation.z = Math.sin(elapsed * 2.1 + u.phase) * u.hover * 0.035;
+      u.glow.material.opacity = u.hover * 0.42 + u.bounce * 0.34;
+      u.glow.scale.setScalar(0.85 + u.hover * 0.32 + u.bounce * 0.42);
+      u.boxMat.emissiveIntensity = u.hover * 0.5 + u.bounce * 0.7;
+      u.ribbonMat.emissiveIntensity = 1 + u.hover * 0.9 + u.bounce * 1.2;
+    }
+
     starBoost = Math.max(0, starBoost - dt * 0.55);
     const starOn = Math.min(1, Math.max(0, (intro - 0.62) / 0.32));
     const flare = 1 + starBoost * 1.8;
@@ -415,9 +467,25 @@ export function createTree(scene) {
     starGlowMat.opacity = 1;
   }
 
+  function setGiftHover(index, on) {
+    if (gifts[index]) gifts[index].userData.hovered = !!on;
+  }
+
+  function bounceGift(index) {
+    if (gifts[index]) gifts[index].userData.bounce = 1;
+  }
+
+  function giftWorldPosition(index) {
+    if (!gifts[index]) return new THREE.Vector3();
+    const p = gifts[index].getWorldPosition(new THREE.Vector3());
+    p.y += 0.3;
+    return p;
+  }
+
   return {
     group, lights, targets, starMesh, starGroup,
-    update, cycleLight, boostStar,
+    gifts, giftTargets, update, cycleLight, boostStar,
+    setGiftHover, bounceGift, giftWorldPosition,
     starWorldPosition: () => starGroup.getWorldPosition(new THREE.Vector3()),
     lightWorldPosition: (light) => light.mesh.getWorldPosition(new THREE.Vector3())
   };

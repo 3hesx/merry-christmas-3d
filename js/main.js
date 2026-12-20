@@ -11,6 +11,7 @@ import { createRoom } from './room.js';
 import { createFireplace } from './fireplace.js';
 import { createSnow } from './snow.js';
 import { createTree } from './tree.js';
+import { GIFT_BLESSINGS } from './blessings.js';
 import { OverlayFX } from './effects.js';
 import { ChristmasAudio } from './audio.js';
 import { initUI } from './ui.js';
@@ -156,10 +157,68 @@ function boot() {
     ui.showEaster();
   }
 
-  function handleTap(x, y) {
+  let hoveredGift = -1;
+
+  function clearGiftHover() {
+    if (hoveredGift >= 0) tree.setGiftHover(hoveredGift, false);
+    hoveredGift = -1;
+    canvas.style.cursor = 'grab';
+  }
+
+  // 礼物命中盒在屏幕上可能互相重叠：按“屏幕中心距离点击点最近”挑选，
+  // 而不是取 3D 最近交点，保证每一只礼物都能独立点中。
+  function pickGift(x, y) {
     ndc.x = (x / window.innerWidth) * 2 - 1;
     ndc.y = -(y / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(tree.giftTargets, false);
+    if (!hits.length) return -1;
+    let bestIdx = hits[0].object.userData.giftIndex;
+    let bestDist = Infinity;
+    for (const hit of hits) {
+      const idx = hit.object.userData.giftIndex;
+      const s = toScreen(tree.giftWorldPosition(idx));
+      const d = Math.hypot(s.x - x, s.y - y);
+      if (d < bestDist) { bestDist = d; bestIdx = idx; }
+    }
+    return bestIdx;
+  }
+
+  function updateGiftHover(x, y) {
+    if (ui.isBlessingOpen()) { clearGiftHover(); return; }
+    const idx = pickGift(x, y);
+    if (idx === hoveredGift) return;
+    clearGiftHover();
+    hoveredGift = idx;
+    if (idx >= 0) {
+      tree.setGiftHover(idx, true);
+      canvas.style.cursor = 'pointer';
+    }
+  }
+
+  function openGift(index) {
+    tree.bounceGift(index);
+    const s = toScreen(tree.giftWorldPosition(index));
+    fx.burst(s.x, s.y, 'gift');
+    ui.showBlessing(GIFT_BLESSINGS[index], index);
+    audio.giftChime(index);
+    clearGiftHover();
+  }
+
+  function handleTap(x, y) {
+    // 祝福卡片打开时，屏蔽烟花 / 彩灯 / 星星等一切场景点击
+    if (ui.isBlessingOpen()) return;
+    ndc.x = (x / window.innerWidth) * 2 - 1;
+    ndc.y = -(y / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+
+    // 礼物优先命中，避免与彩灯、星星的射线检测互相抢事件
+    const giftIndex = pickGift(x, y);
+    if (giftIndex >= 0) {
+      openGift(giftIndex);
+      return;
+    }
+
     const hits = raycaster.intersectObjects(tree.targets, false);
     if (hits.length) {
       const obj = hits[0].object;
@@ -178,6 +237,7 @@ function boot() {
 
   canvas.addEventListener('pointerdown', (e) => {
     down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    if (e.pointerType !== 'mouse') updateGiftHover(e.clientX, e.clientY);
   });
   canvas.addEventListener('pointerup', (e) => {
     if (!down || e.pointerId !== down.id) return;
@@ -185,15 +245,21 @@ function boot() {
     const dur = performance.now() - down.t;
     down = null;
     if (dist < 10 && dur < 700) handleTap(e.clientX, e.clientY);
+    if (e.pointerType !== 'mouse') clearGiftHover();
   });
-  canvas.addEventListener('pointercancel', () => { down = null; });
+  canvas.addEventListener('pointercancel', () => { down = null; clearGiftHover(); });
   canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') fx.spark(e.clientX, e.clientY);
-    else if (down) fx.spark(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse') {
+      fx.spark(e.clientX, e.clientY);
+      updateGiftHover(e.clientX, e.clientY);
+    } else if (down) {
+      fx.spark(e.clientX, e.clientY);
+    }
   });
+  canvas.addEventListener('pointerleave', clearGiftHover);
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') ui.hideEaster();
+    if (e.key === 'Escape') { ui.hideEaster(); ui.hideBlessing(); }
     if (e.key.toLowerCase() === 'm') {
       ui.setMusicState(audio.toggle());
     }
@@ -224,6 +290,10 @@ function boot() {
     get frameCount() { return frameCount; },
     lightScreen: (i) => toScreen(tree.lights[i].pos),
     starScreen: () => toScreen(tree.starWorldPosition()),
+    giftScreen: (i) => toScreen(tree.giftWorldPosition(i)),
+    blessings: GIFT_BLESSINGS,
+    giftCount: tree.gifts.length,
+    get blessingOpen() { return ui.isBlessingOpen(); },
     get intro() { return intro; }
   };
 

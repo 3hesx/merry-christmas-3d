@@ -80,41 +80,52 @@ export class OverlayFX {
   burst(x, y, kind = 'firework') {
     const isStar = kind === 'star';
     const isLight = kind === 'light';
+    const isGift = kind === 'gift';
     const palette = isStar
       ? ['#fff4cf', '#ffd77e', '#ffe9a8', '#ffffff', '#9fe8ff']
       : isLight
         ? ['#ffffff', '#cceeff', '#ffe9b8']
-        : FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
-    const total = isStar ? QUALITY.starBurstParticles : isLight ? 20 : QUALITY.fireworkParticles;
+        : isGift
+          ? ['#ffe0a0', '#9fe4ff', '#fff8dc', '#ffd06e']
+          : FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
+    const total = isStar ? QUALITY.starBurstParticles : isLight ? 20 : isGift ? 32 : QUALITY.fireworkParticles;
 
     for (let i = 0; i < total; i++) {
       const a = (i / total) * Math.PI * 2 + Math.random() * 0.28;
       const outer = Math.random() > 0.42;
       const speed = isLight
         ? 24 + Math.random() * 52
-        : outer ? 95 + Math.random() * 165 : 35 + Math.random() * 85;
-      const life = isLight ? 0.45 + Math.random() * 0.4 : 0.85 + Math.random() * (isStar ? 1.25 : 0.85);
+        : isGift
+          ? 40 + Math.random() * 110
+          : outer ? 95 + Math.random() * 165 : 35 + Math.random() * 85;
+      const life = isLight
+        ? 0.45 + Math.random() * 0.4
+        : isGift
+          ? 0.7 + Math.random() * 0.7
+          : 0.85 + Math.random() * (isStar ? 1.25 : 0.85);
       const color = palette[i % palette.length];
       this.add({
         x, y, px: x, py: y,
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed - (isStar ? 22 : 0),
         life, max: life,
-        size: (isLight ? 2.5 : outer ? 3 : 4.5) + Math.random() * 3,
-        color, gravity: isLight ? -6 : isStar ? 42 : 92, drag: 0.965,
+        size: (isLight ? 2.5 : isGift ? 3 : outer ? 3 : 4.5) + Math.random() * 3,
+        color, gravity: isGift ? 56 : isLight ? -6 : isStar ? 42 : 92, drag: 0.965,
         trail: !isLight, alpha: 0.95
       });
     }
     // 中心闪光
+    const flashLife = isLight || isGift ? 0.24 : 0.34;
     this.add({
       x, y, px: x, py: y, vx: 0, vy: 0,
-      life: isLight ? 0.22 : 0.34, max: isLight ? 0.22 : 0.34, size: isStar ? 46 : isLight ? 18 : 30,
+      life: flashLife, max: flashLife,
+      size: isStar ? 46 : isLight || isGift ? 20 : 30,
       color: palette[0], gravity: 0, drag: 1, trail: false, alpha: 0.85
     });
     this.rings.push({
       x, y, r: 4,
-      speed: isStar ? 210 : isLight ? 70 : 155,
-      life: isLight ? 0.4 : 0.65, max: isLight ? 0.4 : 0.65,
+      speed: isStar ? 210 : isLight ? 70 : isGift ? 120 : 155,
+      life: isLight || isGift ? 0.45 : 0.65, max: isLight || isGift ? 0.45 : 0.65,
       color: palette[1]
     });
   }

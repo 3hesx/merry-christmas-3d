@@ -185,4 +185,12 @@ export class ChristmasAudio {
     const t = this.ctx.currentTime + 0.02;
     [72, 76, 79, 84, 88].forEach((n, i) => this.bell(n, t + i * 0.11, 1.8, 0.13));
   }
+
+  // 开礼物时的轻柔铃音：仅在音乐已开启时发声，绝不强制播放
+  giftChime(index = 0) {
+    if (!this.playing || !this.ctx) return;
+    const t = this.ctx.currentTime + 0.01;
+    const shift = index % 3;
+    [79, 83, 86].forEach((n, i) => this.bell(n + shift, t + i * 0.075, 0.95, 0.075));
+  }
 }

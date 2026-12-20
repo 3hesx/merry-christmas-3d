@@ -254,6 +254,127 @@ html, body {
 #easterClose:hover { background: rgba(236, 211, 154, .22); }
 #easterClose:active { transform: scale(.97); }
 
+/* ---------- 礼物专属祝福卡片 ---------- */
+#blessing {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 12, 26, 0.46);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  transition: opacity .45s var(--ease);
+}
+
+.blessing-card {
+  position: relative;
+  width: min(90vw, 440px);
+  max-height: 86vh;
+  overflow: hidden;
+  padding: 38px 38px 30px;
+  border-radius: 24px;
+  border: 1px solid rgba(236, 211, 154, .42);
+  background: linear-gradient(150deg, rgba(27, 52, 78, .62), rgba(10, 24, 44, .76));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .52), inset 0 1px 0 rgba(255, 255, 255, .14);
+  text-align: center;
+  animation: cardIn .6s var(--ease) both;
+}
+
+.blessing-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 16% 0%, rgba(255, 214, 140, .16), transparent 46%),
+    radial-gradient(circle at 92% 100%, rgba(140, 220, 255, .16), transparent 48%);
+}
+
+.blessing-card > * { position: relative; }
+
+.blessing-kicker {
+  font-family: Georgia, "Songti SC", serif;
+  font-style: italic;
+  font-size: 12px;
+  letter-spacing: .28em;
+  text-indent: .28em;
+  color: rgba(236, 211, 154, .82);
+  opacity: 0;
+  animation: fadeUp .7s var(--ease) .08s forwards;
+}
+
+.blessing-title {
+  margin-top: 12px;
+  font-family: Georgia, "Songti SC", serif;
+  font-size: clamp(22px, 3.4vw, 30px);
+  color: #fff6e2;
+  text-shadow: 0 0 24px rgba(255, 205, 120, .28);
+  opacity: 0;
+  animation: fadeUp .7s var(--ease) .18s forwards;
+}
+
+.blessing-text {
+  margin: 18px 0 0;
+  min-height: 4.8em;
+  font-size: clamp(14px, 1.7vw, 16px);
+  line-height: 2;
+  letter-spacing: .06em;
+  color: rgba(226, 239, 249, .92);
+  overflow-wrap: anywhere;
+  opacity: 0;
+  animation: fadeUp .8s var(--ease) .28s forwards;
+}
+
+.blessing-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 20px;
+  color: rgba(236, 211, 154, .55);
+  font-size: 11px;
+}
+.blessing-divider::before, .blessing-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(236, 211, 154, .42), transparent);
+}
+
+#blessingClose {
+  min-height: 48px;
+  padding: 10px 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 211, 154, .58);
+  background: rgba(236, 211, 154, .12);
+  color: #fff1cd;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: .18em;
+  cursor: pointer;
+  transition: background .25s, transform .2s;
+  opacity: 0;
+  animation: fadeUp .7s var(--ease) .38s forwards;
+  touch-action: manipulation;
+}
+#blessingClose:hover { background: rgba(236, 211, 154, .24); }
+#blessingClose:active { transform: scale(.97); }
+
+.blessing-sparks span {
+  position: absolute;
+  color: #ffe5a8;
+  text-shadow: 0 0 12px rgba(255, 210, 120, .85);
+  animation: sparkle 2.6s ease-in-out infinite;
+}
+.blessing-sparks .s1 { top: 16px; left: 24px; font-size: 13px; }
+.blessing-sparks .s2 { top: 42px; right: 28px; font-size: 16px; animation-delay: .7s; }
+.blessing-sparks .s3 { bottom: 78px; left: 34px; font-size: 10px; animation-delay: 1.3s; }
+.blessing-sparks .s4 { bottom: 52px; right: 40px; font-size: 12px; animation-delay: 1.9s; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sparkle { 0%, 100% { opacity: .25; transform: scale(.82); } 50% { opacity: 1; transform: scale(1.15); } }
+
 /* ---------- Loading ---------- */
 #loading {
   position: absolute;
@@ -358,6 +479,11 @@ html, body {
   #controls button:active::after { opacity: 1; }
   .easter-card { padding: 28px 24px; width: min(90vw, 380px); }
   .easter-text { font-size: 12px; letter-spacing: .1em; }
+  .blessing-card { width: min(92vw, 400px); padding: 28px 22px 22px; max-height: 88vh; }
+  .blessing-kicker { font-size: 11px; letter-spacing: .2em; text-indent: .2em; }
+  .blessing-title { margin-top: 10px; }
+  .blessing-text { font-size: 14px; line-height: 1.95; letter-spacing: .04em; min-height: 0; margin-top: 14px; }
+  .blessing-divider { margin: 18px 0 16px; }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
