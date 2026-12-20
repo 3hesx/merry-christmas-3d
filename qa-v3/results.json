@@ -20,7 +20,7 @@
     { "progress": 0.75, "uIntro": 0.943, "uBright": 0.405, "haloOpacity": 0.49, "note": "树冠基本成形" },
     { "progress": 1, "uIntro": 1, "uBright": 1, "haloOpacity": 0.191, "note": "亮度增强，进入稳定循环" }
   ],
-  "heartMorph": { "morph": 1, "heartOpacity": 1, "starOpacity": 0.12, "verifiedByScreenshot": true },
+  "heartMorph": { "morph": 1, "heartOpacity": 1, "starOpacity": 0.06, "outlineSampling": "约 2/3 粒子贴近心形轮廓，1/3 填充内部", "verifiedByScreenshot": true, "note": "心形显现时压暗树尖粒子与可点击彩灯，避免轮廓被光斑淹没" },
   "angles": [
     { "deg": 0, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
     { "deg": 45, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
@@ -55,7 +55,7 @@
     "side45": "树冠保持锥形，礼物环绕分布，无墙体遮挡主体",
     "side90": "侧面不单薄，树身完整，9 礼物全部可见",
     "back180": "背面树形一致，壁炉与飘雪稳定，无物体突然消失",
-    "heart": "树顶可见粒子心形，与星星交替，星星彩蛋仍可触发",
+    "heart": "树顶粒子心形轮廓清晰可见（轮廓采样 + 树尖/彩灯联动压暗），与星星交替，星星彩蛋仍可触发",
     "conclusion": "粒子真正构成完整圣诞树，无空洞断层；开场汇聚与心形变形均已视觉确认"
   },
   "performance": {

@@ -255,7 +255,9 @@ export function createTree(scene) {
     // 粒子树：汇聚 → 生长 → 提亮，以及星星→心形循环
     particles.update(elapsed, dt, intro);
     if (particles.heartBurst && typeof onHeartBurst === 'function') onHeartBurst();
-    const heartFade = 1 - particles.heartMorph * 0.88;
+    const heartFade = 1 - particles.heartMorph * 0.94;
+    // 心形显现时同步压暗可点击彩灯，避免大光斑盖住心形轮廓（彩灯仍可点击）
+    const lightHeartFade = 0.25 + 0.75 * heartFade;
 
     for (const light of lights) {
       const on = Math.min(1, Math.max(0, (intro - light.threshold) / 0.13));
@@ -264,8 +266,8 @@ export function createTree(scene) {
       light.pulse = Math.max(0, light.pulse - dt * 1.8);
       const pulseBoost = 1 + light.pulse * 2.2;
       const bright = on * twinkle * pulseBoost;
-      light.mesh.material.color.copy(light.baseColor).multiplyScalar(0.12 + bright * 1.4);
-      light.glow.material.opacity = on * (0.32 + light.pulse * 0.45) * twinkle;
+      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.12 + bright * 1.4) * lightHeartFade);
+      light.glow.material.opacity = on * (0.32 + light.pulse * 0.45) * twinkle * heartFade;
       light.glow.scale.setScalar((0.2 + light.pulse * 0.28) * (0.94 + Math.sin(elapsed * 2 + light.phase) * 0.06));
     }
 

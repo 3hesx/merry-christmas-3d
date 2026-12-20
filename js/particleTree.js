@@ -50,6 +50,7 @@ const POINT_VERT = /* glsl */ `
   uniform float uBright;
   uniform float uPixelRatio;
   uniform float uSize;
+  uniform float uHeartDim; // 心形显现时压暗树尖粒子，让心形清晰可读
 
   varying vec3 vColor;
   varying float vAlpha;
@@ -77,8 +78,10 @@ const POINT_VERT = /* glsl */ `
     float perspective = 9.0 / max(1.0, -mv.z);
     gl_PointSize = clamp(uSize * aSeed.x * grow * perspective * (0.82 + 0.18 * twinkle), 0.0, 24.0) * uPixelRatio;
 
-    vColor = aColor * (0.42 + 0.58 * uBright) * (0.82 + 0.18 * twinkle) * aSeed.w;
-    vAlpha = grow * (0.24 + 0.46 * twinkle) * (0.4 + 0.6 * uBright);
+    // 心形显现时压暗树尖附近粒子，避免心形被密集亮点淹没
+    float topFade = 1.0 - uHeartDim * smoothstep(3.05, 3.9, position.y);
+    vColor = aColor * (0.42 + 0.58 * uBright) * (0.82 + 0.18 * twinkle) * aSeed.w * topFade;
+    vAlpha = grow * (0.24 + 0.46 * twinkle) * (0.4 + 0.6 * uBright) * topFade;
   }
 `;
 
@@ -203,7 +206,8 @@ export function createParticleTree(parent, options = {}) {
     uIntro: { value: 0 },
     uBright: { value: 0 },
     uPixelRatio: { value: pixelRatio },
-    uSize: { value: 3.1 }
+    uSize: { value: 3.1 },
+    uHeartDim: { value: 0 }
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -267,20 +271,20 @@ export function createParticleTree(parent, options = {}) {
     hStart[i * 3 + 1] = Math.sin(a) * sr;
     hStart[i * 3 + 2] = (random() - 0.5) * 0.02;
 
-    // 目标：填充的心形曲线
+    // 目标：心形曲线。约 2/3 粒子贴近轮廓、1/3 填充内部，使心形边界清晰可辨
     const t = random() * TWO_PI;
-    const s = Math.sqrt(random()) * 0.95;
+    const s = random() < 0.66 ? 0.93 + random() * 0.09 : Math.sqrt(random()) * 0.88;
     const hx = 16 * Math.pow(Math.sin(t), 3);
     const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-    hPos[i * 3] = hx * 0.055 * s;
-    hPos[i * 3 + 1] = hy * 0.055 * s + 0.03;
+    hPos[i * 3] = hx * 0.068 * s;
+    hPos[i * 3 + 1] = hy * 0.068 * s + 0.03;
     hPos[i * 3 + 2] = (random() - 0.5) * 0.09;
 
     const c = heartStops[i % heartStops.length].clone().multiplyScalar(1.0 + random() * 0.4);
     hColor[i * 3] = c.r;
     hColor[i * 3 + 1] = c.g;
     hColor[i * 3 + 2] = c.b;
-    hSeed[i * 3] = 3.6 + random() * 3.0;   // 尺寸
+    hSeed[i * 3] = 4.4 + random() * 3.2;   // 尺寸：略大以便从树尖中辨认
     hSeed[i * 3 + 1] = random() * 1.4;     // 尺寸扰动备用
     hSeed[i * 3 + 2] = random();           // 闪烁相位
   }
@@ -305,7 +309,7 @@ export function createParticleTree(parent, options = {}) {
     toneMapped: true
   });
   const heart = new THREE.Points(heartGeo, heartMat);
-  heart.position.set(0, 4.55, 0.04);
+  heart.position.set(0, 4.1, 0.04);
   heart.frustumCulled = false;
   group.add(heart);
 
@@ -361,6 +365,7 @@ export function createParticleTree(parent, options = {}) {
     }
     heartUniforms.uMorph.value = heartMorph;
     heartUniforms.uOpacity.value = (introDoneAt >= 0 ? 1 : 0) * (0.35 + 0.65 * heartMorph);
+    uniforms.uHeartDim.value = heartMorph * 0.82;
     heartBurst = false;
     if (lastMorph < 0.5 && heartMorph >= 0.5 && api.onHeartBurst) {
       api.onHeartBurst();
