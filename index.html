@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071426">
+  <link rel="icon" href="data:,">
+  <meta name="description" content="3D 梦幻圣诞夜 —— 一棵可以旋转、点灯、放烟花的蓝绿色圣诞树，以及温暖的壁炉与窗外飘雪。">
+  <title>Merry Christmas · 3D 梦幻圣诞夜</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="scene" aria-label="3D 圣诞夜场景"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+
+    <header id="brand">
+      <div class="eyebrow">A DREAMY CHRISTMAS NIGHT</div>
+      <h1>Merry Christmas</h1>
+      <p class="wish">愿这个冬天，所有美好如期而至。</p>
+    </header>
+
+    <div id="hint" aria-hidden="true">
+      <span class="dot"></span>
+      <span>拖动旋转 · 滚轮缩放 · 点击星光与烟花</span>
+    </div>
+
+    <nav id="controls" aria-label="场景控制">
+      <button id="musicBtn" type="button" aria-pressed="false" title="播放 / 暂停背景音乐">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm10-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+        <span class="label">音乐关闭</span>
+      </button>
+      <button id="resetBtn" type="button" title="复位视角">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+        <span class="label">视角复位</span>
+      </button>
+    </nav>
+
+    <div id="easter" class="hidden" role="status" aria-live="polite">
+      <div class="easter-card">
+        <div class="easter-star">✦</div>
+        <div class="easter-title">Merry Christmas!</div>
+        <div class="easter-text">愿这个冬天，所有美好如期而至。<br>愿星光所至，皆有温暖相迎。</div>
+        <button id="easterClose" type="button">收下祝福</button>
+      </div>
+    </div>
+
+    <div id="loading">
+      <div class="loading-star">✦</div>
+      <div class="loading-text">正在点亮圣诞夜…</div>
+      <div class="loading-bar"><i></i></div>
+    </div>
+
+    <div id="fallback" class="hidden">
+      <div class="fallback-inner">
+        <div class="fallback-tree">▲</div>
+        <h2>Merry Christmas</h2>
+        <p>当前浏览器未启用 WebGL，已切换为简约模式。<br>请开启硬件加速或使用较新的浏览器，体验完整的 3D 圣诞夜。</p>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
