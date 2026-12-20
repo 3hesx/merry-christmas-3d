@@ -28,9 +28,10 @@ export function createRoom(scene) {
 
   const woodTex = makeWoodTexture();
   const wallTex = makeWallTexture();
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.96, metalness: 0 });
-  const darkWood = new THREE.MeshStandardMaterial({ color: 0x2b1c17, roughness: 0.78, metalness: 0.06 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0x503629, roughness: 0.7 });
+  // 墙面与木饰面整体偏冷紫，和粉紫粒子树同色系；壁炉仍保留暖色对比
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: 0x9a86a6, roughness: 0.96, metalness: 0 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: 0x2b1828, roughness: 0.78, metalness: 0.06 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x50304a, roughness: 0.7 });
 
   // ---------- 夜空穹顶：任意角度都有稳定的远景，不再是空洞 ----------
   const dome = new THREE.Mesh(
@@ -45,7 +46,7 @@ export function createRoom(scene) {
   // ---------- 地板 ----------
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 40),
-    new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.82, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({ map: woodTex, color: 0xb7a6b8, roughness: 0.82, metalness: 0.04 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;

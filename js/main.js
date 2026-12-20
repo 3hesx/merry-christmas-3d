@@ -43,8 +43,9 @@ function boot() {
 
   // ---------- 渲染器 ----------
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x061021);
-  scene.fog = new THREE.FogExp2(0x081a30, 0.018);
+  // 深梅紫夜色，与粉紫粒子树呼应，同时保留暖色壁炉的冷暖对比
+  scene.background = new THREE.Color(0x0a0616);
+  scene.fog = new THREE.FogExp2(0x140b26, 0.016);
 
   const portrait = window.innerHeight > window.innerWidth;
   const camera = new THREE.PerspectiveCamera(portrait ? 51 : 43, window.innerWidth / window.innerHeight, 0.1, 80);
@@ -65,9 +66,9 @@ function boot() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   // ---------- 基础光照 ----------
-  scene.add(new THREE.HemisphereLight(0x9fc9ff, 0x352318, 0.62));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.14));
-  const key = new THREE.DirectionalLight(0xffd6a5, 0.85);
+  scene.add(new THREE.HemisphereLight(0xc9a8ff, 0x2a1430, 0.52));
+  scene.add(new THREE.AmbientLight(0xffd9f2, 0.12));
+  const key = new THREE.DirectionalLight(0xffc9e8, 0.72);
   key.position.set(-3.4, 6.2, 4.4);
   if (!LOW_POWER) {
     key.castShadow = true;
@@ -80,7 +81,7 @@ function boot() {
     key.shadow.normalBias = 0.02;
   }
   scene.add(key);
-  const coolFill = new THREE.DirectionalLight(0x78b9e8, 0.42);
+  const coolFill = new THREE.DirectionalLight(0xa87bff, 0.4);
   coolFill.position.set(-5, 3, -2);
   scene.add(coolFill);
 
@@ -89,6 +90,11 @@ function boot() {
   const fireplace = createFireplace(scene);
   const snow = createSnow(scene);
   const tree = createTree(scene);
+  // 星星变成心形时，在屏幕空间撒一小把粉紫色粒子
+  tree.onHeartBurst = () => {
+    const s = toScreen(tree.starWorldPosition());
+    fx.burst(s.x, s.y, 'heart');
+  };
 
   // ---------- 泛光后处理（失败则降级为直接渲染） ----------
   let composer = null;
@@ -287,7 +293,7 @@ function boot() {
 
   // 供自动化测试与后续维护使用的只读调试入口
   window.__XMAS__ = {
-    scene, camera, renderer, controls, tree, audio, fx, ui, room, snow, fireplace,
+    scene, camera, renderer, controls, tree, particles: tree.particles, audio, fx, ui, room, snow, fireplace,
     get usingComposer() { return !!composer; },
     get frameCount() { return frameCount; },
     lightScreen: (i) => toScreen(tree.lights[i].pos),
@@ -296,13 +302,23 @@ function boot() {
     blessings: GIFT_BLESSINGS,
     giftCount: tree.gifts.length,
     get blessingOpen() { return ui.isBlessingOpen(); },
-    get intro() { return intro; }
+    get intro() { return intro; },
+    // 冻结/设定开场进度，便于视觉验收逐帧截图；传 null 恢复自动推进
+    setIntro: (v) => {
+      if (v === null) { introFrozen = false; return; }
+      introFrozen = true;
+      intro = Math.max(0, Math.min(1, v));
+      camera.position.z = lerp(HOME_Z + 1.8, HOME_Z, easeOutCubic(intro));
+      controls.enabled = intro >= 1;
+      controls.update();
+    }
   };
 
   // ---------- 主循环 ----------
   const clock = new THREE.Clock();
   let elapsed = 0;
   let intro = 0;
+  let introFrozen = false;
   let ready = false;
   let frameCount = 0;
 
@@ -316,8 +332,8 @@ function boot() {
     const timeDt = Math.min(raw, 0.6);
     elapsed += timeDt;
 
-    if (intro < 1) {
-      intro = Math.min(1, intro + timeDt / (LOW_POWER ? 2.2 : 2.9));
+    if (intro < 1 && !introFrozen) {
+      intro = Math.min(1, intro + timeDt / (LOW_POWER ? 3.2 : 4.2));
       camera.position.z = lerp(HOME_Z + 1.8, HOME_Z, easeOutCubic(intro));
       if (intro >= 1) controls.enabled = true;
     }

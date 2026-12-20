@@ -15,4 +15,6 @@
 - **场景结构已变更（第二轮）**：方位角仍不设限（±Infinity），但不再按相机角度切换任何物体 `visible`。`room.js`/`fireplace.js`/`snow.js` 的 `updateCutaway()` 均为空函数，只为兼容旧验收脚本。墙体改为朝内单面墙板（`PlaneGeometry` + 背面剔除）+ 夜空穹顶，壁炉后移至 (3.4, 0, -5.6)，雪景后移，礼物环形分布在树底。不要再给壁炉或墙体加按角度隐藏的逻辑，那正是第二轮修复的缺陷。
 - 树冠建模在 `js/tree.js`：`tierRadius()`/`tierY()` 控制收窄轮廓，`makeBranchGeometry(droop)` 做弯曲锥度枝条，`makeTuftGeometry()` 做多方向针叶簇；枝条与针叶用 `InstancedMesh`。改动密度要同步 `config.js` 的 `needleCount` 等，手机端约为桌面 47%。
 - 浏览器验收注意：SwiftShader 帧率极低（桌面约 2.4 fps、手机约 9.16 fps），**这不是真机表现**，不要据此判断手机卡顿；截图之间留足等待时间。当前场景不切换可见性，无需在 `page.evaluate()` 内显式调用 `updateCutaway()`。
-- 验收证据：`qa-360/`（第一轮 360° 对比）与 `qa-v2/`（第二轮视觉优化对比，含正面/侧面/背面、九角度、手机端、优化前后）。
+- 验收证据：`qa-360/`（第一轮 360° 对比）、`qa-v2/`（第二轮枝条树对比）、`qa-v3/`（第三轮粒子树对比：开场五阶段、心形、正面/侧面/背面、九角度、手机端）。`.gitignore` 排除 `qa-*/profile/` 浏览器临时数据。
+- **当前树冠是粒子树（第三轮）**：核心在 `js/particleTree.js`（单 Points + ShaderMaterial，桌面 8000 / 手机 3600 粒子，螺旋臂+纵深，光环、汇聚生长、心形变形全在着色器）。`js/tree.js` 只做装配并保留彩灯/星星/礼物命中盒。改粒子数改 `config.js` 的 `particleCount`/`heartParticleCount`/`ambientSnowCount`，改轮廓/配色改 `particleTree.js` 的 `TREE_SHAPE`/`makeGradient()`。彩灯贴附位置复用 `TREE_SHAPE`，无需同步改两处。旧枝条建模函数已不在 `tree.js`，不要按第二轮笔记去找 `makeBranchGeometry`。
+- `__XMAS__.setIntro(v)` 可冻结指定开场进度（0~1）便于逐帧截图，传 null 恢复自动推进；默认不冻结，不影响正常加载。软件渲染下截图耗时数秒，靠 sleep 抓开场帧不可靠，改用此接口确定性捕获。

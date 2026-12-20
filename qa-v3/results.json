@@ -1,0 +1,76 @@
+{
+  "title": "Merry Christmas — 粒子圣诞树核心视觉重构验收",
+  "date": "2026-12-20",
+  "summary": {
+    "core": "传统圆锥+枝条树冠 → 约 8000 个 GPU 粒子组成的粉紫渐变梦幻树",
+    "opening": "光环先出现 → 粒子从四面汇聚 → 自下而上生长 → 整体提亮",
+    "heart": "树顶星星闪烁后渐变为粒子心形，停留后恢复；保留原彩蛋触发与祝福",
+    "scene": "深梅紫梦幻背景 + 环绕飘雪 + 开放式 360° 场景，壁炉与唱片机保留",
+    "consoleErrors": 0
+  },
+  "geometry": {
+    "desktop": { "particles": 8000, "halos": 3, "heartParticles": 320, "lights": 86, "gifts": 9 },
+    "mobile": { "particles": 3600, "halos": 3, "heartParticles": 180, "lights": 46, "gifts": 9 },
+    "rendering": "单个 THREE.Points + BufferGeometry + ShaderMaterial，无逐粒子 Mesh；PC 端约 55% 粒子沿 7 条螺旋臂分布，其余填充内部"
+  },
+  "introStages": [
+    { "progress": 0, "uIntro": 0, "uBright": 0.28, "haloOpacity": 0.208, "note": "光环先出现，粒子散布四周" },
+    { "progress": 0.25, "uIntro": 0.101, "uBright": 0.28, "haloOpacity": 0.426, "note": "粒子开始从各方向汇聚" },
+    { "progress": 0.5, "uIntro": 0.539, "uBright": 0.28, "haloOpacity": 0.361, "note": "树底先成形，逐步向上" },
+    { "progress": 0.75, "uIntro": 0.943, "uBright": 0.405, "haloOpacity": 0.49, "note": "树冠基本成形" },
+    { "progress": 1, "uIntro": 1, "uBright": 1, "haloOpacity": 0.191, "note": "亮度增强，进入稳定循环" }
+  ],
+  "heartMorph": { "morph": 1, "heartOpacity": 1, "starOpacity": 0.12, "verifiedByScreenshot": true },
+  "angles": [
+    { "deg": 0, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 45, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 90, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 135, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 180, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 225, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 270, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 315, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 360, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true }
+  ],
+  "mobileAngles": [
+    { "deg": 0, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 90, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 180, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 270, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true },
+    { "deg": 360, "giftsVisible": 9, "giftsOnScreen": 9, "fireplace": true, "snow": true, "room": true }
+  ],
+  "regression": {
+    "originalFeatures": { "total": 18, "pass": 18, "fail": 0 },
+    "giftBlessings": { "total": 12, "pass": 12, "fail": 0 },
+    "notes": [
+      "9 个礼物逐个点击触发各自固定祝福",
+      "祝福卡片关闭按钮/外部点击/Esc 关闭",
+      "卡片打开时屏蔽场景点击，关闭后彩灯/星星/烟花恢复",
+      "滚轮缩放、双指缩放、触屏拖动、音乐开关、鼠标星光",
+      "手机端礼物触屏点击与文案适配"
+    ]
+  },
+  "visualReview": {
+    "front": "粉紫渐变自然，粒子密集有纵深，螺旋臂可辨，光环柔和",
+    "side45": "树冠保持锥形，礼物环绕分布，无墙体遮挡主体",
+    "side90": "侧面不单薄，树身完整，9 礼物全部可见",
+    "back180": "背面树形一致，壁炉与飘雪稳定，无物体突然消失",
+    "heart": "树顶可见粒子心形，与星星交替，星星彩蛋仍可触发",
+    "conclusion": "粒子真正构成完整圣诞树，无空洞断层；开场汇聚与心形变形均已视觉确认"
+  },
+  "performance": {
+    "method": "Headless Edge + SwiftShader 软件渲染（非真实 GPU，仅作相对参考）",
+    "desktop": { "fps": 2.96, "framesIn5s": 15, "viewport": [1440, 900], "particles": 8000 },
+    "mobile": { "fps": 10.59, "framesIn5s": 53, "viewport": [390, 844], "particles": 3600 },
+    "note": "手机端粒子数约为桌面端 45%，且渲染分辨率受限；真实设备帧率应显著高于此数据，无法在本环境取得真机帧率。"
+  },
+  "files": {
+    "comparison": "comparison.html",
+    "beforeAfter": "before-front.png / before-side.png / before-back.png 对比 angle-0.png / angle-90.png / angle-180.png",
+    "intro": "intro-000.png … intro-100.png",
+    "heart": "heart.png",
+    "angles": "angle-0.png … angle-360.png",
+    "mobile": "mobile-0.png … mobile-360.png",
+    "blessing": "blessing.png"
+  }
+}

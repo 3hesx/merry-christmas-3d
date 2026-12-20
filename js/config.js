@@ -10,13 +10,12 @@ export const REDUCED_MOTION =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const QUALITY = {
-  treeTiers: LOW_POWER ? 7 : 9,
-  // 枝条化树冠：实例数是“针叶簇”数量，每簇由多片松针组成
-  needleCount: LOW_POWER ? 680 : 1450,
-  frostCount: LOW_POWER ? 70 : 190,
-  ornamentCount: LOW_POWER ? 34 : 54,
+  // 粒子圣诞树：单个 Points 绘制，手机上减半以控制发热与帧率
+  particleCount: LOW_POWER ? 3600 : 8000,
+  heartParticleCount: LOW_POWER ? 180 : 320,
   lightCount: LOW_POWER ? 46 : 86,
   snowCount: LOW_POWER ? 170 : 380,
+  ambientSnowCount: LOW_POWER ? 130 : 300,
   emberCount: LOW_POWER ? 18 : 42,
   maxPixelRatio: LOW_POWER ? 1.3 : 1.7,
   bloomStrength: LOW_POWER ? 0.62 : 0.82,
@@ -27,10 +26,10 @@ export const QUALITY = {
   maxMouseSparks: LOW_POWER ? 50 : 130
 };
 
-// 彩灯可切换的四种颜色：暖金、冰蓝、银白、薄荷绿
+// 彩灯可切换的四种颜色：玫瑰粉、紫罗兰、银白、玫瑰金（与粒子树同色系）
 export const LIGHT_PALETTES = [
-  { name: 'warm', hex: 0xffd48a, glow: 0xffb455 },
-  { name: 'ice', hex: 0x87d8ff, glow: 0x4fb8ff },
-  { name: 'silver', hex: 0xf2f7ff, glow: 0xcfe6ff },
-  { name: 'mint', hex: 0x9ff3d2, glow: 0x4bd6a8 }
+  { name: 'rose', hex: 0xff9ed8, glow: 0xff6fb5 },
+  { name: 'violet', hex: 0xb79cff, glow: 0x8a6bff },
+  { name: 'silver', hex: 0xf3e9ff, glow: 0xdcc8ff },
+  { name: 'gold', hex: 0xffd9a8, glow: 0xffb46b }
 ];

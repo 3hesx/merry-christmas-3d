@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merry Christmas — 粒子圣诞树视觉重构对比</title>
+<style>
+  :root { color-scheme: dark; --bg:#0a0616; --panel:#151026; --line:#332448; --text:#f4ecff; --muted:#ad9ec4; --gold:#f3c9e6; --ice:#c7a8ff; --ok:#8fe6c8; --bad:#ff9bb0; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 20px 80px; background:var(--bg); color:var(--text); font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:1280px; margin:0 auto; }
+  h1 { font-size:30px; margin:0 0 6px; color:var(--gold); font-weight:600; letter-spacing:.5px; }
+  .sub { color:var(--muted); margin-bottom:28px; }
+  .summary { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:34px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 20px; min-width:175px; }
+  .card .n { font-size:26px; font-weight:700; color:var(--ok); }
+  .card .l { color:var(--muted); font-size:13px; }
+  h2 { font-size:19px; margin:38px 0 14px; color:var(--ice); font-weight:600; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .triple { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  figure { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  figure img { width:100%; display:block; background:#000; }
+  figcaption { padding:10px 14px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); }
+  figcaption b { color:var(--text); font-weight:600; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; margin-right:8px; }
+  .tag.before { background:rgba(255,155,176,.14); color:var(--bad); border:1px solid rgba(255,155,176,.35); }
+  .tag.after { background:rgba(143,230,200,.14); color:var(--ok); border:1px solid rgba(143,230,200,.35); }
+  .tag.view { background:rgba(199,168,255,.14); color:var(--ice); border:1px solid rgba(199,168,255,.35); }
+  .note { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:10px; padding:14px 18px; color:var(--muted); margin:20px 0; }
+  .note b { color:var(--gold); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:760px) { .pair,.triple,.grid { grid-template-columns:1fr; } h1 { font-size:24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Merry Christmas — 粒子圣诞树视觉重构</h1>
+  <div class="sub">把枝条圣诞树替换为约 8000 个 GPU 粒子组成的粉紫渐变梦幻树，加入旋转光环、汇聚生长开场与树顶心形变形；原有礼物、祝福卡片、音乐、彩灯、烟花和 360° 交互全部保留。</div>
+
+  <div class="summary">
+    <div class="card"><div class="n">8000</div><div class="l">桌面粒子数（手机 3600）</div></div>
+    <div class="card"><div class="n">9 / 9</div><div class="l">九角度礼物全部可见</div></div>
+    <div class="card"><div class="n">18 / 18</div><div class="l">原有功能回归</div></div>
+    <div class="card"><div class="n">12 / 12</div><div class="l">礼物祝福回归</div></div>
+    <div class="card"><div class="n">0</div><div class="l">控制台错误</div></div>
+  </div>
+
+  <h2>优化前后：正面</h2>
+  <div class="pair">
+    <figure><img src="before-front.png" alt="优化前的枝条树"><figcaption><span class="tag before">优化前</span><b>枝条化松树</b>，实体枝叶与装饰球</figcaption></figure>
+    <figure><img src="angle-0.png" alt="粒子树正面"><figcaption><span class="tag after">优化后</span><b>粒子树正面</b>，粉紫渐变、螺旋臂、旋转光环</figcaption></figure>
+  </div>
+
+  <h2>优化前后：侧面 / 背面</h2>
+  <div class="pair">
+    <figure><img src="before-side.png" alt="优化前侧面"><figcaption><span class="tag before">优化前</span><b>侧面 90°</b></figcaption></figure>
+    <figure><img src="angle-90.png" alt="优化后侧面"><figcaption><span class="tag after">优化后</span><b>侧面 90°</b>，粒子树依然完整</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="before-back.png" alt="优化前背面"><figcaption><span class="tag before">优化前</span><b>背面 180°</b></figcaption></figure>
+    <figure><img src="angle-180.png" alt="优化后背面"><figcaption><span class="tag after">优化后</span><b>背面 180°</b>，礼物与壁炉稳定</figcaption></figure>
+  </div>
+
+  <h2>开场动画：光环 → 汇聚 → 生长 → 提亮</h2>
+  <div class="grid">
+    <figure><img src="intro-000.png" alt="开场 0"><figcaption><b>0%</b> 光环先亮起，粒子散布四周</figcaption></figure>
+    <figure><img src="intro-025.png" alt="开场 25"><figcaption><b>25%</b> 粒子向中心汇聚</figcaption></figure>
+    <figure><img src="intro-050.png" alt="开场 50"><figcaption><b>50%</b> 树底先成形</figcaption></figure>
+    <figure><img src="intro-075.png" alt="开场 75"><figcaption><b>75%</b> 树冠逐渐长成</figcaption></figure>
+    <figure><img src="intro-100.png" alt="开场 100"><figcaption><b>100%</b> 整体提亮，进入循环</figcaption></figure>
+  </div>
+
+  <h2>树顶心形彩蛋</h2>
+  <div class="pair">
+    <figure><img src="heart.png" alt="心形"><figcaption><span class="tag view">心形</span><b>粒子心形</b>，星星渐隐、粉紫粒子扩散；点击仍触发原祝福彩蛋</figcaption></figure>
+    <figure><img src="blessing.png" alt="祝福卡片"><figcaption><span class="tag view">礼物</span><b>玻璃质感祝福卡片</b>，9 份固定祝福与关闭交互保留</figcaption></figure>
+  </div>
+
+  <div class="note"><b>视觉结论：</b>粒子真正构成完整圣诞树，粉紫渐变自然、发光柔和，侧面不单薄；360° 各角度树身完整，9 个礼物始终存在，无墙体遮挡或物体突然消失。心形变形与开场汇聚均已逐帧截图确认。</div>
+
+  <h2>360° 九角度（桌面）</h2>
+  <div class="grid">
+    <figure><img src="angle-0.png" alt="0 度"><figcaption><b>0°</b></figcaption></figure>
+    <figure><img src="angle-45.png" alt="45 度"><figcaption><b>45°</b></figcaption></figure>
+    <figure><img src="angle-90.png" alt="90 度"><figcaption><b>90°</b></figcaption></figure>
+    <figure><img src="angle-135.png" alt="135 度"><figcaption><b>135°</b></figcaption></figure>
+    <figure><img src="angle-180.png" alt="180 度"><figcaption><b>180°</b></figcaption></figure>
+    <figure><img src="angle-225.png" alt="225 度"><figcaption><b>225°</b></figcaption></figure>
+    <figure><img src="angle-270.png" alt="270 度"><figcaption><b>270°</b></figcaption></figure>
+    <figure><img src="angle-315.png" alt="315 度"><figcaption><b>315°</b></figcaption></figure>
+    <figure><img src="angle-360.png" alt="360 度"><figcaption><b>360°</b></figcaption></figure>
+  </div>
+
+  <h2>手机端 390×844</h2>
+  <div class="grid">
+    <figure><img src="mobile-0.png" alt="手机 0 度"><figcaption><b>0°</b></figcaption></figure>
+    <figure><img src="mobile-90.png" alt="手机 90 度"><figcaption><b>90°</b></figcaption></figure>
+    <figure><img src="mobile-180.png" alt="手机 180 度"><figcaption><b>180°</b></figcaption></figure>
+    <figure><img src="mobile-270.png" alt="手机 270 度"><figcaption><b>270°</b></figcaption></figure>
+    <figure><img src="mobile-360.png" alt="手机 360 度"><figcaption><b>360°</b></figcaption></figure>
+  </div>
+
+  <div class="note"><b>性能说明：</b>桌面 8000 粒子 / 320 心形粒子，手机 3600 粒子 / 180 心形粒子（约桌面 45%）。无头 SwiftShader 软件渲染下测得桌面 2.96 fps、手机 10.59 fps，<b>不代表真机表现</b>；真实 GPU 应显著更流畅。完整数据见 <code>results.json</code>。</div>
+</div>
+</body>
+</html>

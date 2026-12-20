@@ -37,6 +37,30 @@ export function createSnow(scene) {
   const flakes = new THREE.Points(geo, mat);
   group.add(flakes);
 
+  // ---------- 环绕圣诞树的飘雪：360° 任意角度都能看到自然落雪 ----------
+  const ac = QUALITY.ambientSnowCount;
+  const apos = new Float32Array(ac * 3);
+  const aspeed = new Float32Array(ac);
+  const aphase = new Float32Array(ac);
+  for (let i = 0; i < ac; i++) {
+    const a = random() * Math.PI * 2;
+    const r = 1.6 + random() * 6.2;
+    apos[i * 3] = Math.cos(a) * r;
+    apos[i * 3 + 1] = -0.2 + random() * 6.8;
+    apos[i * 3 + 2] = Math.sin(a) * r;
+    aspeed[i] = 0.18 + random() * 0.34;
+    aphase[i] = random() * Math.PI * 2;
+  }
+  const ageo = new THREE.BufferGeometry();
+  ageo.setAttribute('position', new THREE.BufferAttribute(apos, 3));
+  const amat = new THREE.PointsMaterial({
+    map: makeSnowTexture(), color: 0xf3d9ff, size: 0.075,
+    transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending,
+    depthWrite: false, sizeAttenuation: true
+  });
+  const ambient = new THREE.Points(ageo, amat);
+  group.add(ambient);
+
   function update(elapsed, dt) {
     const arr = geo.attributes.position.array;
     for (let i = 0; i < count; i++) {
@@ -51,6 +75,21 @@ export function createSnow(scene) {
       if (arr[ix] < -5.3) arr[ix] = -0.85;
     }
     geo.attributes.position.needsUpdate = true;
+
+    const aarr = ageo.attributes.position.array;
+    for (let i = 0; i < ac; i++) {
+      const ix = i * 3, iy = ix + 1;
+      aarr[iy] -= aspeed[i] * dt;
+      aarr[ix] += Math.sin(elapsed * 0.42 + aphase[i]) * dt * 0.09;
+      if (aarr[iy] < -0.3) {
+        aarr[iy] = 6.6;
+        const a = random() * Math.PI * 2;
+        const r = 1.6 + random() * 6.2;
+        aarr[ix] = Math.cos(a) * r;
+        aarr[ix + 2] = Math.sin(a) * r;
+      }
+    }
+    ageo.attributes.position.needsUpdate = true;
   }
 
   // 夜景与飘雪始终稳定存在；单面后墙已从外侧自然背面剔除，无需切换可见性
