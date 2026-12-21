@@ -18,7 +18,13 @@
     "mobile_regression": { "passed": 21, "total": 21, "errors": [] },
     "console_errors": [],
     "vertical_uniformity_cv": { "desktop": 0.15, "mobile": 0.17 },
-    "core_ratio": { "desktop": 0.34, "mobile": 0.336 }
+    "core_ratio": { "desktop": 0.34, "mobile": 0.336 },
+    "public_smoke": {
+      "url": "https://3hesx.github.io/merry-christmas-3d/",
+      "desktop": "11/11",
+      "mobile": "10/10",
+      "evidence": ["public-results-desktop.json", "public-results-mobile.json", "public-v8-desktop.png", "public-v8-mobile.png"]
+    }
   },
   "tree": {
     "draw_calls": "single THREE.Points + BufferGeometry + custom ShaderMaterial",
