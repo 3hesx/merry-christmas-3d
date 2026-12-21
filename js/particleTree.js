@@ -22,8 +22,8 @@ export const TREE_SHAPE = {
   layers: 15,       // 枝簇层数：更薄更密，层间交错重叠，接近参考图的细密枝叶
   arms: 16,         // 每层基础枝簇数：更多分叉让树体远看连成一片
   turns: 1.25,      // 层间枝簇轻微旋转，避免机械对齐
-  // 连续起伏：叠加两组不同频率的波纹，形成自然的层叠凹凸，幅度很小不产生断层
-  scallop: (t) => 1 + 0.042 * Math.sin(t * Math.PI * 14 + 0.3) + 0.018 * Math.sin(t * Math.PI * 30)
+  // 连续起伏：幅度压得很低，只留自然轮廓凹凸，不形成整齐的水平波纹或圆盘层
+  scallop: (t) => 1 + 0.018 * Math.sin(t * Math.PI * 11 + 0.3) + 0.008 * Math.sin(t * Math.PI * 27)
 };
 
 // ---------- 连续树冠轮廓 ----------
@@ -63,54 +63,47 @@ export function sampleTreeSurface(random, surface = false) {
   let kind, tier, s, r, angle, y;
 
   if (roll < 0.38) {
-    // A 主体填充（约38%）：连续体积，中心到外缘都有粒子。
-    // 半径分布略偏外并保留内核，中心不发黑也不聚成直线光柱；
-    // 高度稍偏中下部，让宽底饱满、树尖收敛。
+    // A 主体填充（约38%）：连续体积，高度与半径都连续铺满，中心不发黑也不聚成光柱
     kind = 'fill';
-    tier = Math.pow(random(), 1.25);
+    tier = Math.pow(random(), 1.20);
     const R = radiusAt(tier);
-    s = Math.pow(random(), 0.40) * 0.98;
+    s = Math.pow(random(), 0.55) * 0.98;
     r = R * s;
     angle = random() * TWO_PI;
-    // 较大的垂直抖动让填充粒子跨层咬合，消除枝层之间的暗带
-    y = topY(tier) + (random() - 0.5) * 0.28;
+    y = topY(tier) + (random() - 0.5) * 0.26;
   } else if (roll < 0.84) {
-    // B 枝叶主体（约40%）：一簇簇向外伸展、末端下垂的枝，
-    // 分叉更多、角度更收，簇间相互交叠成连续粉白枝叶。
+    // B 枝叶主体（约46%）：连续高度上的螺旋分叉枝簇。
+    // 关键：不再按整数层号量化 y（旧版把 58% 粒子压进 15 个薄圆盘，
+    // 层间约 0.18 的空隙在上下拖动俯仰角时暴露为「一片片圆叠起来」）。
+    // 现在 tier 连续、垂直散布更大，枝簇在俯仰方向彼此咬合，斜视也连成整体。
     kind = 'branch';
-    // 层号偏向下部：宽底需要更多粒子才能形成参考图那种密实底座
-    const layer = Math.floor(Math.pow(random(), 1.30) * TREE_SHAPE.layers);
-    const lu = layer / (TREE_SHAPE.layers - 1);
-    tier = Math.min(1, Math.max(0, lu + (random() - 0.5) * 0.05));
-    const R = radiusAt(lu);
-    const branches = TREE_SHAPE.arms + (layer % 5) + Math.floor(random() * 4);
+    tier = Math.pow(random(), 1.22);
+    const R = radiusAt(tier);
+    const branches = TREE_SHAPE.arms + Math.floor(random() * 5);
     const b = Math.floor(random() * branches);
     const sub = random() < 0.5 ? -1 : 1;
     // 枝根伸到内芯附近，中心也由枝条填充，不留甜甜圈空洞；
-    // 角度扩散很窄，密集粒子沿同一枝路堆积成可见的细密枝叶束。
-    s = 0.12 + Math.pow(random(), 0.72) * 0.88;
-    const twig = (layer % 2 ? 0.5 : 0) + sub * (random() < 0.42 ? 0.5 : 0);
-    angle = (b + twig) / branches * TWO_PI + lu * TREE_SHAPE.turns
-      + (random() - 0.5) * (0.05 + s * 0.13);
+    // 角度扩散窄，密集粒子沿同一条螺旋枝路堆成细密枝叶束。
+    s = 0.10 + Math.pow(random(), 0.72) * 0.90;
+    const twig = sub * (random() < 0.45 ? 0.5 : 0);
+    angle = (b + twig) / branches * TWO_PI + tier * TREE_SHAPE.turns
+      + (random() - 0.5) * (0.05 + s * 0.14);
     r = R * s * (0.95 + random() * 0.10);
-    const droop = 0.10 + 0.06 * (1 - lu);
-    y = topY(lu) + 0.05 * (1 - s) - R * droop * Math.pow(s, 1.5) + (random() - 0.5) * 0.08;
+    const droop = 0.09 + 0.05 * (1 - tier);
+    y = topY(tier) + 0.04 * (1 - s) - R * droop * Math.pow(s, 1.5) + (random() - 0.5) * 0.14;
   } else if (roll < 0.96) {
-    // C 枝叶边缘（约12%）：细密蓬松的枝梢轮廓，粒子偏亮、成小簇聚集。
+    // C 枝叶边缘（约12%）：连续高度上的细密蓬松枝梢，成小簇聚集、略偏亮
     kind = 'edge';
-    // 层号偏向下部：宽底需要更多粒子才能形成参考图那种密实底座
-    const layer = Math.floor(Math.pow(random(), 1.30) * TREE_SHAPE.layers);
-    const lu = layer / (TREE_SHAPE.layers - 1);
-    tier = Math.min(1, Math.max(0, lu + (random() - 0.5) * 0.06));
-    const R = radiusAt(lu);
-    const branches = TREE_SHAPE.arms + (layer % 5) + 2;
+    tier = Math.pow(random(), 1.22);
+    const R = radiusAt(tier);
+    const branches = TREE_SHAPE.arms + Math.floor(random() * 5) + 2;
     const b = Math.floor(random() * branches);
     s = 0.86 + random() * 0.22;
-    angle = (b / branches) * TWO_PI + lu * TREE_SHAPE.turns
-      + (random() - 0.5) * (0.08 + s * 0.16);
+    angle = (b / branches) * TWO_PI + tier * TREE_SHAPE.turns
+      + (random() - 0.5) * (0.07 + s * 0.16);
     r = R * s;
-    const droop = 0.10 + 0.06 * (1 - lu);
-    y = topY(lu) - R * droop * Math.pow(s, 1.5) + (random() - 0.5) * 0.09;
+    const droop = 0.09 + 0.05 * (1 - tier);
+    y = topY(tier) - R * droop * Math.pow(s, 1.5) + (random() - 0.5) * 0.14;
   } else {
     // D 漂浮星尘（约4%）：树体外围缓慢漂浮，增加梦幻纵深。
     kind = 'dust';

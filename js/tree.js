@@ -176,8 +176,10 @@ export function createTree(scene) {
   group.add(starGroup);
 
   // ---------- 树下礼物：环形分布，任何角度都能看到不同位置的礼物 ----------
-  const giftColors = [0x9e2c34, 0xe3c17e, 0x245b8f, 0x1f6b57, 0xb8453f, 0xd9dee6, 0x6d3b8c, 0xc9953e, 0x2f7d99];
-  const ribbonColors = [0xf0d79c, 0xa83237, 0xf2f6ff, 0xe8c66f, 0xfff0d0];
+  // 绿蓝色系礼物（送给她）：松绿、墨绿、薄荷绿与湖蓝、宝蓝、冰蓝交错
+  const giftColors = [0x1f6b57, 0x245b8f, 0x14503f, 0x3b86b8, 0x2a8a76, 0x1d4e89, 0x4aa58c, 0x5aa9d6, 0x176a7a];
+  // 丝带配合绿蓝盒身与粉白树：香槟金、银白、冰蓝、薄荷白
+  const ribbonColors = [0xf0d79c, 0xe8f4ff, 0xd6f2ea, 0xf2f6ff, 0xffe9c4];
   const sizes = [
     [0.62, 0.5, 0.5], [0.44, 0.38, 0.44], [0.56, 0.62, 0.5],
     [0.4, 0.34, 0.4], [0.58, 0.46, 0.52], [0.36, 0.3, 0.36],

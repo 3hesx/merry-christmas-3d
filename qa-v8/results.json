@@ -1,0 +1,52 @@
+{
+  "round": 8,
+  "theme": "Continuous non-layered dense pink-white particle tree + green-blue gifts + long-term blessings",
+  "reference": {
+    "user_screenshot": "reference-douyin.jpg",
+    "cropped_tree": "reference-tree-crop.png",
+    "baseline_before": "before-v7.png"
+  },
+  "changes": {
+    "gift_colors": ["#1f6b57", "#245b8f", "#14503f", "#3b86b8", "#2a8a76", "#1d4e89", "#4aa58c", "#5aa9d6", "#176a7a"],
+    "ribbon_colors": ["#f0d79c", "#e8f4ff", "#d6f2ea", "#f2f6ff", "#ffe9c4"],
+    "blessings": "9 fixed messages for girlfriend: Merry Christmas plus long-term companionship vows",
+    "layer_fix": "Removed discrete integer layer quantization of B/C branch particles; continuous tier height and larger vertical spread eliminate horizontal disc stacking seen when dragging polar angle",
+    "scallop": "amplitude reduced to 0.018/0.008 to avoid regular horizontal ripples"
+  },
+  "overview": {
+    "desktop_regression": { "passed": 21, "total": 21, "errors": [] },
+    "mobile_regression": { "passed": 21, "total": 21, "errors": [] },
+    "console_errors": [],
+    "vertical_uniformity_cv": { "desktop": 0.15, "mobile": 0.17 },
+    "core_ratio": { "desktop": 0.34, "mobile": 0.336 }
+  },
+  "tree": {
+    "draw_calls": "single THREE.Points + BufferGeometry + custom ShaderMaterial",
+    "desktop_particles": 34000,
+    "mobile_particles": 14000,
+    "particle_size": { "desktop": 2.60, "mobile": 2.35 },
+    "distribution": {
+      "A_core_fill": "38%",
+      "B_branch_body": "46%",
+      "C_branch_edge": "12%",
+      "D_floating_dust": "4%"
+    },
+    "height_model": "continuous tier for all classes, no integer layer bins"
+  },
+  "animation": {
+    "configured_duration_sec": { "desktop": 13.0, "mobile": 11.5 },
+    "measured_duration_sec": { "desktop": 14.01, "mobile": 11.21 },
+    "average_fps_swiftshader": { "desktop": 2.8, "mobile": 9.5 },
+    "measurement_note": "SwiftShader software rendering; wall-clock includes polling overhead, not representative of real GPU",
+    "acts": ["Dolly In", "Orbit", "Crane Up", "Final Push", "Dolly Out"],
+    "controls_restored": true
+  },
+  "screenshots": {
+    "desktop_angles": ["desk-angle-0.png", "desk-angle-45.png", "desk-angle-90.png", "desk-angle-180.png"],
+    "polar_views": ["desk-top.png", "desk-bottom.png", "desk-top45.png", "mob-top.png", "mob-bottom.png", "mob-top45.png"],
+    "gifts_and_card": ["desk-gifts.png", "desk-blessing-card.png", "mob-gifts.png", "mob-blessing-card.png"],
+    "desktop_stages": ["desk-stage-000.png", "desk-stage-015.png", "desk-stage-040.png", "desk-stage-070.png", "desk-stage-092.png", "desk-stage-100.png"],
+    "mobile_stages": ["mob-stage-000.png", "mob-stage-070.png", "mob-stage-100.png"],
+    "comparison": "comparison.html"
+  }
+}
