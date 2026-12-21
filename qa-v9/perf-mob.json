@@ -1,0 +1,15 @@
+{
+  "mode": "mobile",
+  "viewport": "390x844 (touch)",
+  "configuredDuration": 11.5,
+  "measuredDuration": 10.31,
+  "averageFps": 15.8,
+  "renderer": "SwiftShader software rendering (reference only)",
+  "stats": {
+    "particles": 14000,
+    "halos": 3,
+    "heartParticles": 180,
+    "starfield": 224
+  },
+  "errors": []
+}

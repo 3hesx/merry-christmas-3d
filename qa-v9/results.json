@@ -1,0 +1,46 @@
+{
+  "round": 9,
+  "theme": "Restore layered drooping branch tiers on dense pink-white particle tree",
+  "reference": {
+    "user_screenshot": "reference-douyin.jpg",
+    "cropped_tree": "reference-tree-crop.png",
+    "baseline_before": "before-v8-cone.png"
+  },
+  "changes": {
+    "cause": "Round 8 removed all branch height quantization and widened angular/vertical spread to kill disc banding; branch tufts dissolved into a uniform smooth cone.",
+    "fix": "Soft-layered branch tiers (12 layers) with continuous intra-layer triangular height spread + pronounced outward-and-downward branch droop that overlaps adjacent tiers; no horizontal disc gaps when dragging polar angle, while front/45/180 views show distinct outward branch tiers and a fluffy skirt.",
+    "distribution": { "A_core_fill": "28%", "B_branch_body": "56%", "C_branch_edge": "12%", "D_floating_dust": "4%" },
+    "scallop": "0.016/0.008 mild irregular ripple; main tier silhouette from branch droop and outward tips",
+    "radius_exponent": 0.78,
+    "surface_lights": "re-attached to the drooping branch tier outline"
+  },
+  "overview": {
+    "desktop_regression": { "passed": 21, "total": 21, "errors": [] },
+    "mobile_regression": { "passed": 21, "total": 21, "errors": [] },
+    "console_errors": [],
+    "vertical_uniformity_cv": { "desktop": 0.232, "mobile": 0.245 },
+    "core_ratio": { "desktop": 0.267, "mobile": 0.271 },
+    "visual_iterations": 4
+  },
+  "tree": {
+    "draw_calls": "single THREE.Points + BufferGeometry + custom ShaderMaterial",
+    "desktop_particles": 34000,
+    "mobile_particles": 14000,
+    "height_model": "12 soft branch tiers with continuous intra-layer spread and cross-tier droop"
+  },
+  "animation": {
+    "configured_duration_sec": { "desktop": 13.0, "mobile": 11.5 },
+    "measured_duration_sec": { "desktop": 11.84, "mobile": 10.31 },
+    "average_fps_swiftshader": { "desktop": 4.4, "mobile": 15.8 },
+    "measurement_note": "SwiftShader software rendering; wall-clock includes polling overhead, not representative of real GPU",
+    "acts": ["Dolly In", "Orbit", "Crane Up", "Final Push", "Dolly Out"],
+    "controls_restored": true
+  },
+  "screenshots": {
+    "desktop_angles": ["desk-angle-0.png", "desk-angle-45.png", "desk-angle-90.png", "desk-angle-180.png"],
+    "polar_views": ["desk-top.png", "desk-bottom.png", "desk-top45.png", "mob-top.png", "mob-bottom.png", "mob-top45.png"],
+    "gifts_and_card": ["desk-gifts.png", "desk-blessing-card.png", "mob-gifts.png", "mob-blessing-card.png"],
+    "desktop_stages": ["desk-stage-000.png", "desk-stage-028.png", "desk-stage-055.png", "desk-stage-092.png", "desk-stage-100.png"],
+    "comparison": "comparison.html"
+  }
+}

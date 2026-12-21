@@ -166,6 +166,8 @@ vendor/             本地 Three.js 与后处理插件
 62. 礼物改为**绿蓝色系**（松绿/墨绿/薄荷绿 + 湖蓝/宝蓝/冰蓝交错），丝带改为香槟金/银白/冰蓝/薄荷白，与粉白树体协调。`js/blessings.js` 9 条寄语全部改写为送给女朋友的圣诞祝福 + 长久陪伴承诺（「往后的每一个圣诞，我都在」「余生也请多多指教」「岁岁年年……无论多少年，我都会在你身旁」等）。
 63. 验收：新增俯仰视角（top/bottom/top45）、礼物近景与祝福卡片截图；桌面 **21/21**、手机 **21/21** 回归全过，控制台错误 0。软件渲染实测运镜 14.01s / 11.21s（2.8 / 9.5 fps，墙钟含轮询开销，仅作相对参考）。证据见 `qa-v8/comparison.html`、`qa-v8/results.json`、`qa-v8/perf-*.json`。
 64. 部署提交 `92828e4` 推送后 Pages 构建 `built`；公网冒烟 **桌面 11/11、手机 10/10 通过**：34000/14000 粒子分级、心形显现与复位、结束后交互恢复、中心填充与无分层（变异系数 0.15/0.17）、9 个绿蓝礼物、寄语含长久陪伴、祝福卡片与控制台均正确，截图见 `qa-v8/public-v8-*.png`。
+65. 针对「又变成圆锥了」：第 60 条把 B/C 的层号量化彻底打散为完全连续高度后，枝束结构随之消失、树体糊成光滑圆锥。本轮改为**软分层枝轮 + 枝梢大幅下垂**：新增 `branchCluster()` 生成 12 层枝轮骨架，枝轮基准高度带小幅随机偏移（`gap*0.45`），层内高度用三角分布连续散布（`gap*1.02`，带宽覆盖层间距），每根枝沿 `s` 向外伸展并末端下垂 `0.22+0.10*(1-u)`（乘以 0.88~1.16 随机）跨过相邻层——正面/45°/180° 能读出一层层向外伸展的松枝轮廓与蓬松裙边，俯仰角下相邻层靠下垂充分咬合、无圆盘缝。分布改为 A 填充 28% / B 枝叶 56% / C 边缘 12% / D 星尘 4%，`radiusAt()` 指数 0.78 使宽底更饱满；填充粒子调暗（shade 0.72 / bright 0.78）、枝叶与边缘调亮，层次对比更强。彩灯贴附 `surface=true` 同步跟随下垂枝轮轮廓。40 段高度变异系数桌面 0.232 / 手机 0.245（有层次节奏但无硬断层）。
+66. 验收：4 轮截图迭代（从光滑圆锥→整齐枝轮→过度打散→软分层平衡）后定稿；桌面 **21/21**、手机 **21/21** 回归全过，控制台错误 0。软件渲染实测运镜 11.84s / 10.31s（4.4 / 15.8 fps，墙钟含轮询开销，仅作相对参考）。证据见 `qa-v9/comparison.html`（含抖音原图、第八轮圆锥基线、双端正视/四方位/俯仰/五幕截图）、`qa-v9/results.json`、`qa-v9/perf-*.json`。
 
 ## 已知限制
 
@@ -177,7 +179,7 @@ vendor/             本地 Three.js 与后处理插件
 ## 后续修改指南
 
 - 改彩灯颜色：`js/config.js` 中的 `LIGHT_PALETTES`。
-- 改粒子数量/心形粒子：`js/config.js` 中的 `QUALITY.particleCount`（桌面 26000 / 手机 10500）、`heartParticleCount`、`ambientSnowCount`、`particleSize`、`bloomStrength/bloomThreshold`（同时影响移动端性能）。树形轮廓在 `js/particleTree.js` 的 `TREE_SHAPE`（15 层 / 16 基础枝簇）、`radiusAt()`（连续半径）与 `sampleTreeSurface()`（A填充38%/B枝簇46%/C边缘12%/D星尘4%）；配色在 `makeGradient()`；着色器在 `POINT_VERT` / `POINT_FRAG` / `HEART_VERT`。彩灯贴附直接复用 `sampleTreeSurface(random, true)`，改树形时彩灯自动跟随，无需同步改 `js/tree.js`。
+- 改粒子数量/心形粒子：`js/config.js` 中的 `QUALITY.particleCount`（桌面 34000 / 手机 14000）、`heartParticleCount`、`ambientSnowCount`、`particleSize`、`bloomStrength/bloomThreshold`（同时影响移动端性能）。树形轮廓在 `js/particleTree.js` 的 `TREE_SHAPE`（12 层枝轮 / 16 基础枝数）、`radiusAt()`（连续半径，指数 0.78）、`branchCluster()`（软分层枝轮骨架）与 `sampleTreeSurface()`（A填充28%/B枝簇56%/C边缘12%/D星尘4%，枝梢下垂跨层咬合）；配色在 `makeGradient()`；着色器在 `POINT_VERT` / `POINT_FRAG` / `HEART_VERT`。彩灯贴附直接复用 `sampleTreeSurface(random, true)`，改树形时彩灯自动跟随，无需同步改 `js/tree.js`。
 - 改火焰形态：`js/fireplace.js` 中的 `flameFrag` 着色器。
 - 改旋律与节奏：`js/audio.js` 顶部的 `MELODY`、`CHORDS`、`STEP_DUR`。
 - 改 9 条礼物祝福：`js/blessings.js` 中数组按礼物顺序一一对应，改完刷新即可。
