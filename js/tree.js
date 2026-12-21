@@ -262,9 +262,9 @@ export function createTree(scene) {
       light.pulse = Math.max(0, light.pulse - dt * 1.8);
       const pulseBoost = 1 + light.pulse * 2.2;
       const bright = on * twinkle * pulseBoost;
-      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.10 + bright * 0.9) * lightHeartFade);
-      light.glow.material.opacity = on * (0.26 + light.pulse * 0.42) * twinkle * heartFade;
-      light.glow.scale.setScalar((0.17 + light.pulse * 0.24) * (0.94 + Math.sin(elapsed * 2 + light.phase) * 0.06));
+      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.10 + bright * 0.68) * lightHeartFade);
+      light.glow.material.opacity = on * (0.16 + light.pulse * 0.32) * twinkle * heartFade;
+      light.glow.scale.setScalar((0.13 + light.pulse * 0.20) * (0.94 + Math.sin(elapsed * 2 + light.phase) * 0.06));
     }
 
     innerLights.forEach((l, i) => {

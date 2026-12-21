@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>第六轮 · 密集粒子树与电影运镜</title>
+<style>body{margin:0;background:#0a0616;color:#f6e9fb;font-family:system-ui,"Microsoft YaHei",sans-serif;padding:32px}
+h1{font-weight:500}h2{color:#ff9ed8;font-weight:500;margin-top:48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px}
+figure{margin:0;background:#160c24;border:1px solid #3a2350;border-radius:12px;overflow:hidden}
+figure img{width:100%;display:block}figcaption{padding:10px 14px;font-size:14px;color:#d9c6ea}
+.tag{display:inline-block;background:#3a2350;border-radius:20px;padding:3px 12px;margin:2px;font-size:13px}
+.note{background:#160c24;border-left:3px solid #ff9ed8;padding:14px 18px;border-radius:6px;color:#e7d6f2;line-height:1.7}
+</style></head><body>
+<h1>第六轮 · 密集蓬松粒子圣诞树 + 五幕电影运镜</h1>
+<div class="note">修改前（稀疏水平光环 / 中心透空）→ 修改后（连续体积填充 + 层叠枝簇 + 细密边缘）。
+四类粒子：A 主体填充 38% · B 枝叶主体 40% · C 枝叶边缘 17% · D 漂浮星尘 5%，桌面 8000 / 手机 3600 粒子不变。</div>
+
+<h2>修改前 / 修改后对比</h2>
+<div class="grid">
+<figure><img src="before-dense-cone.png"><figcaption>修改前：稀疏环状枝条、中心透空（第五轮）</figcaption></figure>
+<figure><img src="desk-angle-0.png"><figcaption>修改后：中心饱满、层叠枝簇、细密粉紫粒子</figcaption></figure>
+<figure><img src="reference-before.jpg"><figcaption>用户提供的当前效果截图（基线）</figcaption></figure>
+</div>
+
+<h2>桌面端 · 四视角</h2>
+<div class="grid">
+<figure><img src="desk-angle-0.png"><figcaption>正面 0°</figcaption></figure>
+<figure><img src="desk-angle-45.png"><figcaption>斜角 45°</figcaption></figure>
+<figure><img src="desk-angle-90.png"><figcaption>侧面 90°</figcaption></figure>
+<figure><img src="desk-angle-180.png"><figcaption>背面 180°</figcaption></figure>
+</div>
+
+<h2>五幕运镜关键帧（桌面）</h2>
+<div class="grid">
+<figure><img src="desk-stage-000.png"><figcaption>第一幕 0%：星空建立 / 远景 14.5</figcaption></figure>
+<figure><img src="desk-stage-015.png"><figcaption>Dolly In 完成 / 11.5</figcaption></figure>
+<figure><img src="desk-stage-028.png"><figcaption>第二幕 28%：粒子风暴 / 环绕 -0.42rad</figcaption></figure>
+<figure><img src="desk-stage-040.png"><figcaption>Orbit 扫向另一侧 +0.46rad</figcaption></figure>
+<figure><img src="desk-stage-055.png"><figcaption>第三幕 55%：Crane Up 抬升 y+1.5</figcaption></figure>
+<figure><img src="desk-stage-070.png"><figcaption>Final Push 推进到 6.9 看枝叶细节</figcaption></figure>
+<figure><img src="desk-stage-082.png"><figcaption>第四幕 82%：树体点亮</figcaption></figure>
+<figure><img src="desk-stage-092.png"><figcaption>星星心形 morph=1 + Dolly Out</figcaption></figure>
+<figure><img src="desk-stage-100.png"><figcaption>第五幕 100%：定格归位 / 交还控制</figcaption></figure>
+</div>
+
+<h2>手机端</h2>
+<div class="grid">
+<figure><img src="mob-angle-0.png"><figcaption>手机正面：中心饱满、无溢出</figcaption></figure>
+<figure><img src="mob-stage-028.png"><figcaption>手机粒子风暴：环绕幅度收敛</figcaption></figure>
+<figure><img src="mob-stage-092.png"><figcaption>手机心形 + 拉远</figcaption></figure>
+<figure><img src="mob-stage-100.png"><figcaption>手机定格</figcaption></figure>
+</div>
+<div class="note">配置时长：桌面 13.0s / 手机 11.5s。SwiftShader 软件渲染实测 12.41s / 10.36s（仅供相对参考，不代表真机）。
+回归：桌面 21/21、手机 21/21，控制台错误 0。</div>
+</body></html>

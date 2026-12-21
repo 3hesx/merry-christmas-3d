@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import { IS_MOBILE, LOW_POWER, QUALITY } from './config.js';
-import { lerp, easeOutCubic } from './utils.js';
+import { lerp } from './utils.js';
 import { createRoom } from './room.js';
 import { createFireplace } from './fireplace.js';
 import { createSnow } from './snow.js';
@@ -137,6 +137,40 @@ function boot() {
   controls.zoomSpeed = 0.78;
   controls.enabled = false;
   controls.update();
+
+  // ---------- 五幕电影感运镜 ----------
+  // 关键帧：[进度, 距离偏移(正=远), 高度偏移, 方位角(弧度), 视点高度偏移]
+  // Dolly In → Orbit → Crane Up → Final Push → Dolly Out，全部用 smoothstep 缓动衔接。
+  // 手机端按比例缩小运镜幅度，避免树体与礼物盒被裁切出画。
+  const CAM_KEYS = [
+    { t: 0.00, dz: +6.0, dy: +0.70, az:  0.00, ty: -0.50 }, // 第一幕：星空建立，远景缓推
+    { t: 0.15, dz: +3.0, dy: +0.35, az:  0.00, ty: -0.20 }, // Dolly In 完成
+    { t: 0.28, dz: +2.0, dy: +0.50, az: -0.42, ty:  0.00 }, // 第二幕：粒子风暴，镜头环绕
+    { t: 0.40, dz: +1.5, dy: +0.70, az: +0.46, ty: +0.10 }, // Orbit 扫向另一侧
+    { t: 0.55, dz: +0.6, dy: +1.50, az: +0.18, ty: +0.35 }, // 第三幕：Crane Up 抬升
+    { t: 0.70, dz: -1.6, dy: +1.00, az:  0.00, ty: +0.25 }, // Final Push 推进看枝叶细节
+    { t: 0.82, dz: -1.2, dy: +0.50, az:  0.00, ty: +0.10 }, // 树体完成
+    { t: 0.92, dz: +0.8, dy: +0.10, az:  0.00, ty:  0.00 }, // 第五幕：Dolly Out 拉远
+    { t: 1.00, dz:  0.0, dy:  0.00, az:  0.00, ty:  0.00 }  // 定格归位，交还 OrbitControls
+  ];
+  const CAM_SCALE = IS_MOBILE ? 0.68 : 1;
+
+  function applyCinematicCamera(p) {
+    let i = 0;
+    while (i < CAM_KEYS.length - 2 && p > CAM_KEYS[i + 1].t) i++;
+    const a = CAM_KEYS[i], b = CAM_KEYS[i + 1];
+    const u = Math.max(0, Math.min(1, (p - a.t) / (b.t - a.t)));
+    const k = u * u * (3 - 2 * u); // smoothstep 缓动，镜头升降旋转都平滑
+    const dz = lerp(a.dz, b.dz, k) * CAM_SCALE;
+    const dy = lerp(a.dy, b.dy, k) * CAM_SCALE;
+    const az = lerp(a.az, b.az, k) * CAM_SCALE;
+    const ty = lerp(a.ty, b.ty, k) * CAM_SCALE;
+    const radius = HOME_Z + dz;
+    camera.position.set(Math.sin(az) * radius, CAM_Y + dy, Math.cos(az) * radius);
+    controls.target.set(0, TARGET_Y + ty, 0);
+    camera.lookAt(controls.target);
+  }
+  applyCinematicCamera(0);
 
   function resetView() {
     // 入场动画期间相机由电影镜头控制，禁用手动复位
@@ -313,9 +347,15 @@ function boot() {
       if (v === null) { introFrozen = false; return; }
       introFrozen = true;
       intro = Math.max(0, Math.min(1, v));
-      camera.position.z = lerp(HOME_Z + 1.8, HOME_Z, easeOutCubic(intro));
-      controls.enabled = intro >= 1;
-      controls.update();
+      if (intro < 1) {
+        applyCinematicCamera(intro);
+        controls.enabled = false;
+      } else {
+        camera.position.set(0, CAM_Y, HOME_Z);
+        controls.target.set(0, TARGET_Y, 0);
+        controls.enabled = true;
+        controls.update();
+      }
       introTextRevealed = intro >= 0.92;
       ui.setIntroText(introTextRevealed);
     }
@@ -342,16 +382,23 @@ function boot() {
 
     if (intro < 1 && !introFrozen) {
       intro = Math.min(1, intro + timeDt / QUALITY.introDuration);
-      camera.position.z = lerp(HOME_Z + 1.8, HOME_Z, easeOutCubic(intro));
-      if (intro >= 1) controls.enabled = true;
+      if (intro < 1) {
+        applyCinematicCamera(intro);
+      } else {
+        // 结束帧精确归位到最佳正面展示位，再无缝交还 OrbitControls
+        camera.position.set(0, CAM_Y, HOME_Z);
+        controls.target.set(0, TARGET_Y, 0);
+        controls.enabled = true;
+      }
     }
-    // 约 7.7 秒（进度的 92%）文字淡入；冻结验收时由 setIntro 同步控制
+    // 第五幕文字淡入（进度 92%）；冻结验收时由 setIntro 同步控制
     if ((intro >= 0.92) !== introTextRevealed) {
       introTextRevealed = intro >= 0.92;
       ui.setIntroText(introTextRevealed);
     }
 
-    controls.update();
+    // 入场期间相机由运镜函数直接控制，避免 OrbitControls 的距离/角度钳制干扰
+    if (intro >= 1) controls.update();
     room.update(elapsed);
     fireplace.update(elapsed, dt, intro);
     snow.update(elapsed, dt);

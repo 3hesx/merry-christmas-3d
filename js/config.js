@@ -18,14 +18,15 @@ export const QUALITY = {
   ambientSnowCount: LOW_POWER ? 130 : 300,
   emberCount: LOW_POWER ? 18 : 42,
   maxPixelRatio: LOW_POWER ? 1.3 : 1.7,
-  bloomStrength: LOW_POWER ? 0.62 : 0.82,
-  bloomRadius: LOW_POWER ? 0.38 : 0.52,
-  bloomThreshold: 0.78,
+  // Bloom 适度收敛：粒子树靠自身发光与密集层次成型，过强会糊掉枝叶轮廓
+  bloomStrength: LOW_POWER ? 0.54 : 0.70,
+  bloomRadius: LOW_POWER ? 0.34 : 0.46,
+  bloomThreshold: 0.84,
   fireworkParticles: LOW_POWER ? 42 : 78,
   starBurstParticles: LOW_POWER ? 70 : 130,
   maxMouseSparks: LOW_POWER ? 50 : 130,
-  // 电影感入场动画总时长（秒）：桌面约 8.4 秒，手机略短以控制等待
-  introDuration: LOW_POWER ? 7.4 : 8.4
+  // 电影感入场动画总时长（秒）：五幕运镜，桌面 13 秒，手机略短以控制等待
+  introDuration: LOW_POWER ? 11.5 : 13.0
 };
 
 // 彩灯可切换的四种颜色：玫瑰粉、紫罗兰、银白、玫瑰金（与粒子树同色系）

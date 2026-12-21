@@ -142,6 +142,14 @@ vendor/             本地 Three.js 与后处理插件
 47. 验收：桌面四视角（0°/45°/90°/180°）与手机端均能一眼看出层叠圣诞树，枝条有纵深与下垂层次；入场 6 阶段确认粒子从四散自然生长为分层树形。桌面 **21/21**、手机 **21/21** 回归全过，第四轮全部动画与功能（三道光环、汇聚生长、星星心形、9 礼物祝福、彩灯、烟花、音乐、360° 触屏、刷新重播）均保留。证据见 `qa-v5/comparison.html`、`qa-v5/results.json` 与各视角/阶段截图。
 48. 提交 `55f48fa`（因第四轮曾走 API 推送导致本地与远端历史分叉，本轮先确认两侧 tree 完全相同，再 rebase 到远端 HEAD 后直连推送成功）。Pages 构建 `built`。公网冒烟 **桌面 9/9、手机 8/8 通过**：分层树形起伏实测桌面 variation=3591、手机 1537（远高于均匀圆锥），心形 morph=1、结束后复位、8000/3600 粒子分级、文案与第 5 份祝福正确、无控制台错误（见 `qa-v5/public-results-*.json`、`qa-v5/public-v5-100.png`）。
 
+### 第六轮：密集蓬松粒子树 + 五幕电影运镜
+
+49. 解决「树体中心透空、像一圈圈水平光环」的问题。`sampleTreeSurface()` 重写为**四类连续分布**：A 主体填充 38%（`sqrt(random)` 面积均匀分布，填满中心到外缘，不会聚成直线光柱）、B 枝叶主体 40%（13 层、每层 12~15 簇，枝根从内芯半径起始、带分叉与末端下垂）、C 枝叶边缘 17%（细密小簇勾出蓬松轮廓）、D 漂浮星尘 5%。半径由连续函数 `radiusAt()` 给出（叠加细密起伏、无水平断层）。粒子仍为桌面 8000 / 手机 3600，未增加数量。核心区（半径<0.45）粒子占比约 40%，各高度层均有核心粒子，中心不再透空。
+50. 向参考图靠拢的配色与光效：`makeGradient()` 改为樱花粉→玫瑰粉→淡兰紫→兰紫→玫瑰金的五段渐变；填充粒子细小柔和、枝叶中等、边缘细密偏亮，约 3% 星芒粒子更大更亮。Bloom 收敛为 strength 0.70 / 0.54、threshold 0.84，避免糊掉枝叶轮廓；彩灯光斑同步收敛，让粉紫粒子成为主体。
+51. 入场动画升级为**约 13 秒五幕电影运镜**（桌面 13.0s / 手机 11.5s）。`js/main.js` 新增 `CAM_KEYS` 关键帧与 `applyCinematicCamera()`：星空建立 Dolly In（距离 14.5→11.5）→ 粒子风暴 Orbit（方位 -0.42~+0.46rad）→ 树体生长 Crane Up（y+1.5）→ Final Push（推进到 6.9 看细节）→ 最终点亮（星星心形 morph=1）→ Dolly Out 归位 8.49。全部用 smoothstep 缓动；手机端幅度 ×0.68 防止出画。粒子光环扩为四道高度/半径交错的轨道，并加入约 3% 近镜头掠过粒子与运动拖影。
+52. 入场期间用运镜函数直接控制相机、跳过 `controls.update()`（避免距离/角度钳制干扰）；结束帧精确归位到正面展示位后交还 OrbitControls。动画期间屏蔽礼物/彩灯/星星/烟花与星光，结束后全部恢复。
+53. 验收：桌面四视角（0°/45°/90°/180°）与手机端中心饱满、可见层叠枝簇与空间厚度；10 个运镜阶段截图确认五幕镜头轨迹与心形。桌面 **21/21**、手机 **21/21** 回归全过，控制台错误 0；软件渲染实测桌面 12.41s、手机 10.36s（仅供相对参考）。证据见 `qa-v6/comparison.html`（含修改前后对比）、`qa-v6/results.json`、`qa-v6/perf-*.json` 与各视角/阶段截图。
+
 ## 已知限制
 
 - 礼物盒有点击弹跳、柔光和祝福卡片，但没有打开盒盖的复杂动画（按需求设计如此）。
@@ -152,13 +160,13 @@ vendor/             本地 Three.js 与后处理插件
 ## 后续修改指南
 
 - 改彩灯颜色：`js/config.js` 中的 `LIGHT_PALETTES`。
-- 改粒子数量/心形粒子：`js/config.js` 中的 `QUALITY.particleCount`、`heartParticleCount`、`ambientSnowCount`（同时影响移动端性能）。树形轮廓在 `js/particleTree.js` 的 `TREE_SHAPE`（层数/枝条数）、`LAYER_PROFILE`（每层高度/半径/下垂）与 `sampleTreeSurface()`（粒子分布）；配色在 `makeGradient()`；着色器在 `POINT_VERT` / `POINT_FRAG` / `HEART_VERT`。彩灯贴附直接复用 `sampleTreeSurface(random, true)`，改树形时彩灯自动跟随，无需同步改 `js/tree.js`。
+- 改粒子数量/心形粒子：`js/config.js` 中的 `QUALITY.particleCount`、`heartParticleCount`、`ambientSnowCount`（同时影响移动端性能）。树形轮廓在 `js/particleTree.js` 的 `TREE_SHAPE`（层数/枝簇数）、`radiusAt()`（连续半径）与 `sampleTreeSurface()`（A填充/B枝簇/C边缘/D星尘四类分布）；配色在 `makeGradient()`；着色器在 `POINT_VERT` / `POINT_FRAG` / `HEART_VERT`。彩灯贴附直接复用 `sampleTreeSurface(random, true)`，改树形时彩灯自动跟随，无需同步改 `js/tree.js`。
 - 改火焰形态：`js/fireplace.js` 中的 `flameFrag` 着色器。
 - 改旋律与节奏：`js/audio.js` 顶部的 `MELODY`、`CHORDS`、`STEP_DUR`。
 - 改 9 条礼物祝福：`js/blessings.js` 中数组按礼物顺序一一对应，改完刷新即可。
 - 改礼物卡片样式：`css/style.css` 的 `#blessing` / `.blessing-card` 区块。
 - 改文案：`index.html` 中的 `#brand`、`#easter`、`#blessing` 文本。
-- 改入场动画节奏：`js/config.js` 的 `QUALITY.introDuration`（桌面 8.4 秒 / 手机 7.4 秒）；分幕阈值在 `js/particleTree.js` 的 `POINT_VERT`（emerge / grow）、`update()`（uBright / halo / introHeart）与 `js/tree.js`（giftReveal、彩灯 threshold、starOn）。
+- 改入场动画节奏：`js/config.js` 的 `QUALITY.introDuration`（桌面 13.0 秒 / 手机 11.5 秒）；分幕阈值在 `js/particleTree.js` 的 `POINT_VERT`（emerge / grow）、`update()`（uBright / halo / introHeart）与 `js/tree.js`（giftReveal、彩灯 threshold、starOn）。**改镜头轨迹**在 `js/main.js` 的 `CAM_KEYS`（关键帧：距离偏移/高度/方位角/视点高度）与 `CAM_SCALE`（手机幅度系数）；`applyCinematicCamera()` 负责缓动插值与归位。
 - 改配色氛围：`css/style.css` 的 `:root` 变量与 `js/main.js` 中的灯光/雾参数。
 - 场景已无按角度切换可见性的逻辑；`js/room.js` / `js/fireplace.js` / `js/snow.js` 中的 `updateCutaway()` 保留为空函数，仅为兼容旧验收脚本。调整 room 布局请改墙板位置、 rotate 与 `wallZ`。
 

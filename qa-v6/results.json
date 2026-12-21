@@ -1,0 +1,82 @@
+{
+  "round": 6,
+  "theme": "dense fluffy particle christmas tree + five-act cinematic camera",
+  "overview": {
+    "desktop_regression": {
+      "passed": 21,
+      "total": 21,
+      "errors": []
+    },
+    "mobile_regression": {
+      "passed": 21,
+      "total": 21,
+      "errors": []
+    },
+    "console_errors": []
+  },
+  "tree": {
+    "distribution": {
+      "A_core_fill": "38%",
+      "B_branch_body": "40%",
+      "C_branch_edge": "17%",
+      "D_floating_dust": "5%"
+    },
+    "desktop_particles": 8000,
+    "mobile_particles": 3600,
+    "core_ratio_desktop": 0.403,
+    "core_ratio_mobile": 0.403,
+    "note": "core ratio = share of particles within radius 0.45; every height layer has core particles, no hollow center",
+    "before": "qa-v5 sparse horizontal rings (before-dense-cone.png)",
+    "bloom": "strength 0.70 desktop / 0.54 mobile, threshold 0.84 to keep branch edges crisp"
+  },
+  "animation": {
+    "configured_duration_sec": {
+      "desktop": 13.0,
+      "mobile": 11.5
+    },
+    "measured_duration_sec": {
+      "desktop": 12.41,
+      "mobile": 10.36
+    },
+    "average_fps_swiftshader": {
+      "desktop": 3.1,
+      "mobile": 10.5
+    },
+    "acts": [
+      "0.00-0.15 星空建立 / Dolly In（相机 14.5 -> 11.5）",
+      "0.15-0.38 粒子风暴 / Orbit（-0.42 ~ +0.46 rad）",
+      "0.38-0.80 圣诞树生长 / Crane Up y+1.5 + Final Push 到 6.9",
+      "0.80-0.92 最终点亮 / 星星心形 morph=1 + 提亮",
+      "0.92-1.00 镜头定格 / Dolly Out 归位 8.49 并交还 OrbitControls"
+    ],
+    "controls_restored": true,
+    "user_input_guard": "intro<1 禁用全部场景交互与控制器；结束帧精确归位后启用"
+  },
+  "screenshots": {
+    "desktop_angles": [
+      "desk-angle-0.png",
+      "desk-angle-45.png",
+      "desk-angle-90.png",
+      "desk-angle-180.png"
+    ],
+    "mobile_angles": [
+      "mob-angle-0.png",
+      "mob-angle-45.png",
+      "mob-angle-90.png",
+      "mob-angle-180.png"
+    ],
+    "desktop_stages": [
+      "desk-stage-000.png",
+      "desk-stage-015.png",
+      "desk-stage-028.png",
+      "desk-stage-055.png",
+      "desk-stage-070.png",
+      "desk-stage-092.png",
+      "desk-stage-100.png"
+    ],
+    "before": [
+      "before-dense-cone.png",
+      "reference-before.jpg"
+    ]
+  }
+}
