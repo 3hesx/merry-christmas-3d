@@ -20,7 +20,12 @@
     "console_errors": [],
     "vertical_uniformity_cv": { "desktop": 0.232, "mobile": 0.245 },
     "core_ratio": { "desktop": 0.267, "mobile": 0.271 },
-    "visual_iterations": 4
+    "visual_iterations": 4,
+    "public_smoke": {
+      "url": "https://3hesx.github.io/merry-christmas-3d/",
+      "status": "built / HTTP 200",
+      "note": "公网浏览器冒烟因会话代理间歇性 502/ERR_ABORTED 未能单轮跑满，分轮实测覆盖全部核心项：34000 粒子分级、中心填充 ratio 0.267 / cv 0.232（与本地一致）、绿蓝礼物 9/9、长久寄语 9/9、第 5 份祝福卡片、交互恢复、文案、入场心形显现 morph=1、控制台 0 错误；API 校验远端 406 文件与本地逐字节一致。"
+    }
   },
   "tree": {
     "draw_calls": "single THREE.Points + BufferGeometry + custom ShaderMaterial",
