@@ -1,0 +1,62 @@
+{
+  "round": 7,
+  "theme": "Douyin-reference pink-white dense particle Christmas tree",
+  "reference": {
+    "user_screenshot": "reference-douyin.jpg",
+    "cropped_tree": "reference-tree-crop.png",
+    "baseline_before": "before-v6.png",
+    "target_traits": [
+      "dominant cherry/blossom pink with white sparkles",
+      "continuous dense conical body, no hollow center",
+      "fine overlapping needle-like branch clusters",
+      "sharp top, full middle, wide base"
+    ]
+  },
+  "overview": {
+    "desktop_regression": { "passed": 21, "total": 21, "errors": [] },
+    "mobile_regression": { "passed": 21, "total": 21, "errors": [] },
+    "console_errors": [],
+    "visual_iterations": 8
+  },
+  "tree": {
+    "draw_calls": "single THREE.Points + BufferGeometry + custom ShaderMaterial",
+    "desktop_particles": 26000,
+    "mobile_particles": 10500,
+    "distribution": {
+      "A_core_fill": "38%",
+      "B_branch_body": "46%",
+      "C_branch_edge": "12%",
+      "D_floating_dust": "4%"
+    },
+    "core_ratio_desktop": 0.31,
+    "core_ratio_mobile": 0.311,
+    "core_ratio_note": "share of particles within radius 0.45; all 10 height bins contain core particles",
+    "colors": ["#ffa8d4", "#ffb8de", "#ffc9e7", "#ffdaef", "#ffeef8"],
+    "accent": "3% lavender, 3% silver-white sparkles",
+    "bloom": "strength 1.15 desktop / 0.88 mobile, threshold 0.62",
+    "scene": "room, window, fireplace, gifts, snow retained; window dimmed with color 0x7d6a86",
+    "star": "mesh scale 0.82, glow 1.3, halo 2.4; hit box unchanged"
+  },
+  "animation": {
+    "configured_duration_sec": { "desktop": 13.0, "mobile": 11.5 },
+    "measured_duration_sec": { "desktop": 14.27, "mobile": 10.22 },
+    "average_fps_swiftshader": { "desktop": 2.7, "mobile": 10.5 },
+    "measurement_note": "SwiftShader software rendering; measured wall-clock includes polling overhead and is not representative of real GPU performance",
+    "acts": [
+      "0.00-0.15 星空建立 / Dolly In",
+      "0.15-0.38 粒子风暴 / Orbit",
+      "0.38-0.80 圣诞树生长 / Crane Up + Final Push",
+      "0.80-0.92 最终点亮 / 星星心形",
+      "0.92-1.00 镜头定格 / Dolly Out 归位"
+    ],
+    "controls_restored": true,
+    "user_input_guard": "intro<1 disables gifts, lights, star, fireworks, mouse sparks and OrbitControls"
+  },
+  "screenshots": {
+    "desktop_angles": ["desk-angle-0.png", "desk-angle-45.png", "desk-angle-90.png", "desk-angle-180.png"],
+    "mobile_angles": ["mob-angle-0.png", "mob-angle-45.png", "mob-angle-90.png", "mob-angle-180.png"],
+    "desktop_stages": ["desk-stage-000.png", "desk-stage-008.png", "desk-stage-015.png", "desk-stage-028.png", "desk-stage-040.png", "desk-stage-055.png", "desk-stage-070.png", "desk-stage-082.png", "desk-stage-092.png", "desk-stage-100.png"],
+    "mobile_stages": ["mob-stage-000.png", "mob-stage-008.png", "mob-stage-015.png", "mob-stage-028.png", "mob-stage-040.png", "mob-stage-055.png", "mob-stage-070.png", "mob-stage-082.png", "mob-stage-092.png", "mob-stage-100.png"],
+    "comparison": "comparison.html"
+  }
+}

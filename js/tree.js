@@ -140,6 +140,8 @@ export function createTree(scene) {
     metalness: 0.72, roughness: 0.2, transparent: true, opacity: 1
   });
   const starMesh = new THREE.Mesh(starGeo, starMat);
+  // 参考图的树顶星更小巧，缩小本体与光晕但保留原命中盒尺寸
+  starMesh.scale.setScalar(0.82);
   const starGroup = new THREE.Group();
   starGroup.position.set(0, 4.06, 0.04);
   starGroup.add(starMesh);
@@ -149,7 +151,7 @@ export function createTree(scene) {
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
   });
   const starGlow = new THREE.Sprite(starGlowMat);
-  starGlow.scale.setScalar(1.6);
+  starGlow.scale.setScalar(1.3);
   starGroup.add(starGlow);
 
   const starHaloMat = new THREE.SpriteMaterial({
@@ -157,13 +159,14 @@ export function createTree(scene) {
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
   });
   const starHalo = new THREE.Sprite(starHaloMat);
-  starHalo.scale.setScalar(3.0);
+  starHalo.scale.setScalar(2.4);
   starGroup.add(starHalo);
 
   const haloRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.66, 0.008, 6, 64),
     new THREE.MeshBasicMaterial({ color: 0xffd0ec, transparent: true, opacity: 0.42, toneMapped: false })
   );
+  haloRing.scale.setScalar(0.85);
   starGroup.add(haloRing);
 
   const starHit = new THREE.Mesh(new THREE.SphereGeometry(0.62, 8, 6), hitMat);

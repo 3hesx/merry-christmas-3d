@@ -9,7 +9,8 @@ export function createSnow(scene) {
   // 窗外夜景（透过后墙洞口可见）
   const night = new THREE.Mesh(
     new THREE.PlaneGeometry(7.2, 4.5),
-    new THREE.MeshBasicMaterial({ map: makeNightTexture(), toneMapped: false })
+    // 压暗窗外夜景，避免蓝色窗户与粉白粒子抢色；夜景与飘雪仍然可见
+    new THREE.MeshBasicMaterial({ map: makeNightTexture(), color: 0x7d6a86, toneMapped: false })
   );
   night.position.set(-3.0, 2.15, -7.2);
   group.add(night);

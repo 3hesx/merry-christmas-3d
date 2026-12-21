@@ -150,6 +150,14 @@ vendor/             本地 Three.js 与后处理插件
 52. 入场期间用运镜函数直接控制相机、跳过 `controls.update()`（避免距离/角度钳制干扰）；结束帧精确归位到正面展示位后交还 OrbitControls。动画期间屏蔽礼物/彩灯/星星/烟花与星光，结束后全部恢复。
 53. 验收：桌面四视角（0°/45°/90°/180°）与手机端中心饱满、可见层叠枝簇与空间厚度；10 个运镜阶段截图确认五幕镜头轨迹与心形。桌面 **21/21**、手机 **21/21** 回归全过，控制台错误 0；软件渲染实测桌面 12.41s、手机 10.36s（仅供相对参考）。证据见 `qa-v6/comparison.html`（含修改前后对比）、`qa-v6/results.json`、`qa-v6/perf-*.json` 与各视角/阶段截图。
 
+### 第七轮：按抖音参考图重塑粉白密实粒子树
+
+54. 以用户提供的抖音截图为主要参考，把上一轮偏紫、偏稀疏的粒子树改为**密实粉白色层叠树体**。仍是单个 `THREE.Points` + `BufferGeometry` + 自定义着色器，桌面 **26000** / 手机 **10500** 粒子；四类分布调整为 A 主体填充 38%、B 枝叶主体 46%、C 枝叶边缘 12%、D 漂浮星尘 4%。填充粒子垂直抖动加大以跨层咬合，枝簇角度更收、分叉更多，消除枝层之间的暗带。
+55. 配色改为樱花粉→柔粉→浅粉→淡粉→银白粉，仅 3% 兰紫与 3% 银白星芒点缀；底部额外提亮，避免叠在蓝色窗户与紫色地板上时发紫。树顶星缩小、光晕收敛，开场光环结束后淡至约 1% 不干扰最终造型。Bloom 提高到桌面 1.15 / 手机 0.88、阈值 0.62，让细密粒子连成连续粉白光雾而不糊掉枝层。窗外夜景适度压暗，房间、壁炉、窗户与飘雪仍完整保留。
+56. 五幕电影运镜、时长与交互保护保持不变：桌面 **13.0 秒**、手机 **11.5 秒**；Dolly In → Orbit → Crane Up → Final Push → Dolly Out，结束后交还 OrbitControls，9 礼物、彩灯、烟花、音乐、星星彩蛋、360° 触屏全部可用。
+57. 视觉收敛共 8 轮真实浏览器截图对比：从稀疏彩点逐步加密、提亮、收敛光环与压暗窗外蓝窗；最终桌面 0°/45°/90°/180° 与手机四视角均为连续粉白树体，核心区粒子占比约 31%，各高度层均有中心粒子。
+58. 回归：桌面 **21/21**、手机 **21/21**，控制台错误 0。软件渲染实测运镜 14.27s / 10.22s（2.7 / 10.5 fps，墙钟时间含轮询开销，仅作相对参考）。证据见 `qa-v7/comparison.html`（含抖音原图、裁剪图、修改前后与双端阶段截图）、`qa-v7/results.json`、`qa-v7/perf-*.json`。
+
 ## 已知限制
 
 - 礼物盒有点击弹跳、柔光和祝福卡片，但没有打开盒盖的复杂动画（按需求设计如此）。
@@ -160,7 +168,7 @@ vendor/             本地 Three.js 与后处理插件
 ## 后续修改指南
 
 - 改彩灯颜色：`js/config.js` 中的 `LIGHT_PALETTES`。
-- 改粒子数量/心形粒子：`js/config.js` 中的 `QUALITY.particleCount`、`heartParticleCount`、`ambientSnowCount`（同时影响移动端性能）。树形轮廓在 `js/particleTree.js` 的 `TREE_SHAPE`（层数/枝簇数）、`radiusAt()`（连续半径）与 `sampleTreeSurface()`（A填充/B枝簇/C边缘/D星尘四类分布）；配色在 `makeGradient()`；着色器在 `POINT_VERT` / `POINT_FRAG` / `HEART_VERT`。彩灯贴附直接复用 `sampleTreeSurface(random, true)`，改树形时彩灯自动跟随，无需同步改 `js/tree.js`。
+- 改粒子数量/心形粒子：`js/config.js` 中的 `QUALITY.particleCount`（桌面 26000 / 手机 10500）、`heartParticleCount`、`ambientSnowCount`、`particleSize`、`bloomStrength/bloomThreshold`（同时影响移动端性能）。树形轮廓在 `js/particleTree.js` 的 `TREE_SHAPE`（15 层 / 16 基础枝簇）、`radiusAt()`（连续半径）与 `sampleTreeSurface()`（A填充38%/B枝簇46%/C边缘12%/D星尘4%）；配色在 `makeGradient()`；着色器在 `POINT_VERT` / `POINT_FRAG` / `HEART_VERT`。彩灯贴附直接复用 `sampleTreeSurface(random, true)`，改树形时彩灯自动跟随，无需同步改 `js/tree.js`。
 - 改火焰形态：`js/fireplace.js` 中的 `flameFrag` 着色器。
 - 改旋律与节奏：`js/audio.js` 顶部的 `MELODY`、`CHORDS`、`STEP_DUR`。
 - 改 9 条礼物祝福：`js/blessings.js` 中数组按礼物顺序一一对应，改完刷新即可。

@@ -11,17 +11,20 @@ export const REDUCED_MOTION =
 
 export const QUALITY = {
   // 粒子圣诞树：单个 Points 绘制，手机上减半以控制发热与帧率
-  particleCount: LOW_POWER ? 3600 : 8000,
+  // 单个 Points 绘制，提高到 22000 / 9000 才能形成参考图那种细密粉尘质感
+  particleCount: LOW_POWER ? 10500 : 26000,
   heartParticleCount: LOW_POWER ? 180 : 320,
   lightCount: LOW_POWER ? 46 : 86,
   snowCount: LOW_POWER ? 170 : 380,
   ambientSnowCount: LOW_POWER ? 130 : 300,
   emberCount: LOW_POWER ? 18 : 42,
   maxPixelRatio: LOW_POWER ? 1.3 : 1.7,
-  // Bloom 适度收敛：粒子树靠自身发光与密集层次成型，过强会糊掉枝叶轮廓
-  bloomStrength: LOW_POWER ? 0.54 : 0.70,
-  bloomRadius: LOW_POWER ? 0.34 : 0.46,
-  bloomThreshold: 0.84,
+  // Bloom：让粉紫粒子形成柔和光晕，同时保留细密枝叶轮廓
+  bloomStrength: LOW_POWER ? 0.88 : 1.15,
+  bloomRadius: LOW_POWER ? 0.54 : 0.62,
+  bloomThreshold: 0.62,
+  // 粒子基础尺寸：抖音参考图是明亮密集的粉白树体，略增大光点让枝叶连成整体
+  particleSize: LOW_POWER ? 2.45 : 2.70,
   fireworkParticles: LOW_POWER ? 42 : 78,
   starBurstParticles: LOW_POWER ? 70 : 130,
   maxMouseSparks: LOW_POWER ? 50 : 130,
