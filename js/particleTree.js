@@ -13,15 +13,95 @@ import { rng } from './utils.js';
 const PHI = 2.399963;
 const TWO_PI = Math.PI * 2;
 
-// 树体轮廓常量：lights 等外部装饰在 tree.js 中复用同一套轮廓
+// 树体轮廓常量：粒子与彩灯共用同一套分层枝条轮廓（见 sampleTreeSurface）
 export const TREE_SHAPE = {
   baseRadius: 1.72,
   bottomY: 0.34,
   height: 3.62,
-  arms: 7,
-  turns: 3.2,
+  layers: 10,       // 自下而上的枝条层数
+  arms: 9,          // 每层基础枝条数，各层在 9~11 之间错开
+  turns: 1.15,      // 层间枝条整体旋转量（弧度），保留轻微螺旋感
+  // 旧接口保留，避免历史验收脚本引用时报错；新分布不再使用
   scallop: (t) => 1 + 0.055 * Math.sin(t * Math.PI * 10 + 0.4) + 0.028 * Math.sin(t * Math.PI * 23)
 };
+
+// ---------- 分层枝条轮廓 ----------
+// 每层是一圈向外伸展、末端下垂的枝条；层间留出凹陷，避免均匀填满圆锥。
+const LAYER_PROFILE = (() => {
+  const out = [];
+  const n = TREE_SHAPE.layers;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);                       // 0 底部 → 1 树尖
+    const y = TREE_SHAPE.bottomY + TREE_SHAPE.height * (0.04 + 0.94 * u);
+    const wobble = 0.94 + 0.12 * Math.abs(Math.sin(i * 1.7 + 0.6));
+    const radius = TREE_SHAPE.baseRadius * Math.pow(1 - u * 0.93, 0.86) * wobble;
+    out.push({
+      u, y, radius,
+      branches: TREE_SHAPE.arms + (i % 3),       // 相邻层枝条数不同，避免机械圆环
+      phase: i * 0.31,                           // 层间错开角度
+      droop: 0.08 + 0.04 * (1 - u)               // 下层枝条末端下垂更明显
+    });
+  }
+  return out;
+})();
+
+// 按层半径加权选层：底层周长大、分到更多粒子，顶层收尖
+const LAYER_CDF = (() => {
+  const w = LAYER_PROFILE.map((l) => l.radius + 0.08);
+  const total = w.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return w.map((x) => (acc += x) / total);
+})();
+
+/**
+ * 在分层枝条树冠上采样一个点。
+ * surface=true 时只取枝条外缘，供彩灯贴附，避免灯珠悬空或埋进树体。
+ * 返回 tier（0 底 1 顶，用于生长顺序与渐变）与 s（枝根→枝梢位置）。
+ */
+export function sampleTreeSurface(random, surface = false) {
+  const pick = random();
+  let li = 0;
+  while (li < LAYER_CDF.length - 1 && pick > LAYER_CDF[li]) li++;
+  const layer = LAYER_PROFILE[li];
+
+  let s, radiusScale, yJitter;
+  if (surface) {
+    // 彩灯：贴在枝梢外缘
+    s = 0.88 + random() * 0.12;
+    radiusScale = 0.96 + random() * 0.07;
+    yJitter = (random() - 0.5) * 0.03;
+  } else {
+    const roll = random();
+    if (roll < 0.52) {
+      // 枝条外缘：紧密沿枝梢排列，勾出每层向外伸展的清晰轮廓
+      s = 0.72 + random() * 0.28;
+      radiusScale = 0.96 + random() * 0.08;
+      yJitter = (random() - 0.5) * 0.03;
+    } else if (roll < 0.90) {
+      // 枝条内部：填充厚度，但仍沿枝条方向，不填满整个圆锥
+      s = 0.28 + random() * 0.60;
+      radiusScale = 0.84 + random() * 0.26;
+      yJitter = (random() - 0.5) * 0.055;
+    } else {
+      // 层间星尘：少量漂浮粒子
+      s = 1.03 + random() * 0.20;
+      radiusScale = 0.94 + random() * 0.16;
+      yJitter = (random() - 0.5) * 0.15;
+    }
+  }
+
+  const branch = Math.floor(random() * layer.branches);
+  // 枝根方向集中、枝梢略散，保持枝条方向性；层间相位错开，不是规则水平圆环
+  const spread = 0.06 + s * 0.20;
+  const angle = (branch / layer.branches) * TWO_PI + layer.phase + layer.u * TREE_SHAPE.turns
+    + (random() - 0.5) * spread;
+
+  const radius = layer.radius * s * radiusScale;
+  // 枝条曲线：枝根略高、向外下方伸展并下垂，层间留出凹陷
+  const y = layer.y + 0.05 * (1 - s)
+    - layer.radius * layer.droop * Math.pow(s, 1.5) + yJitter;
+  return { x: Math.cos(angle) * radius, y, z: Math.sin(angle) * radius, tier: layer.u, s };
+}
 
 // 粉 → 紫 → 淡紫 → 玫瑰金的五段渐变
 function makeGradient() {
@@ -106,8 +186,8 @@ const POINT_VERT = /* glsl */ `
 
     // 心形显现时压暗树尖附近粒子，避免心形被密集亮点淹没
     float topFade = 1.0 - uHeartDim * smoothstep(3.05, 3.9, position.y);
-    vColor = aColor * (0.40 + 0.60 * uBright) * (0.82 + 0.18 * twinkle) * aSeed.w * topFade;
-    vAlpha = visible * (0.22 + 0.44 * twinkle) * (0.38 + 0.62 * uBright) * topFade;
+    vColor = aColor * (0.45 + 0.72 * uBright) * (0.82 + 0.18 * twinkle) * aSeed.w * topFade;
+    vAlpha = visible * (0.26 + 0.50 * twinkle) * (0.38 + 0.62 * uBright) * topFade;
   }
 `;
 
@@ -176,29 +256,14 @@ export function createParticleTree(parent, options = {}) {
   const flows = new Float32Array(count * 4); // 轨道半径/高度/角速度/弧线幅度
 
   for (let i = 0; i < count; i++) {
-    // tier：0 底部 → 1 树顶；幂次让底部粒子更密，轮廓更饱满
-    const tier = Math.pow(random(), 1.18); // 指数 >1：粒子向底部集中，避免树顶堆叠成亮柱
-    const shell = random() < 0.58;
-    const radial = shell ? 0.72 + random() * 0.3 : Math.sqrt(random()) * 0.78;
-    let radius = TREE_SHAPE.baseRadius * Math.pow(1 - tier, 0.92) * TREE_SHAPE.scallop(tier) * radial;
-    if (tier < 0.13) radius += (0.13 - tier) * 2.6; // 底部裙摆
-    radius *= 0.94 + random() * 0.12;
+    // 最终汇聚位置就是分层枝条树形：入场 shader 直接 mix 到 position，不存在先圆锥后跳变
+    const sp = sampleTreeSurface(random);
+    const tier = sp.tier;
+    const edge = sp.s > 0.72;   // 枝梢轮廓稍亮稍大，内部柔和不抢轮廓
 
-    // 约 68% 粒子沿螺旋臂分布，其余均匀填充内部，避免空洞与“单层壳”
-    let angle;
-    if (random() < 0.68) {
-      const arm = i % TREE_SHAPE.arms;
-      angle = (arm / TREE_SHAPE.arms) * TWO_PI + tier * TREE_SHAPE.turns * TWO_PI + (random() - 0.5) * 0.52;
-    } else {
-      angle = random() * TWO_PI;
-    }
-
-    const y = TREE_SHAPE.bottomY + tier * TREE_SHAPE.height + (random() - 0.5) * 0.09
-      + Math.sin(angle * 3 + tier * 8) * 0.022;
-
-    positions[i * 3] = Math.cos(angle) * radius;
-    positions[i * 3 + 1] = y;
-    positions[i * 3 + 2] = Math.sin(angle) * radius;
+    positions[i * 3] = sp.x;
+    positions[i * 3 + 1] = sp.y;
+    positions[i * 3 + 2] = sp.z;
 
     // 汇聚起点：围绕中心的球壳，来自四面八方
     const sa = random() * TWO_PI;
@@ -210,12 +275,12 @@ export function createParticleTree(parent, options = {}) {
 
     const c = gradientAt(stops, tier);
     c.lerp(stops[2], random() * 0.16);
-    c.multiplyScalar((0.74 + random() * 0.4) * (1 - 0.22 * tier));
+    c.multiplyScalar((0.74 + random() * 0.4) * (1 - 0.22 * tier) * (edge ? 1.12 : 0.90));
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
 
-    seeds[i * 4] = (0.58 + random() * 0.82) * (1 - 0.14 * tier); // 尺寸，树顶略小避免堆叠
+    seeds[i * 4] = (0.58 + random() * 0.82) * (1 - 0.14 * tier) * (edge ? 1.06 : 0.94); // 枝梢略大、内部略小，层次更清晰
     seeds[i * 4 + 1] = random();                         // 闪烁相位 / 出场错落
     seeds[i * 4 + 2] = tier * 0.5 + random() * 0.1;      // 生长阈值（下先上后）
     seeds[i * 4 + 3] = 0.72 + random() * 0.4;            // 亮度
@@ -244,7 +309,7 @@ export function createParticleTree(parent, options = {}) {
     uIntro: { value: 0 },
     uBright: { value: 0 },
     uPixelRatio: { value: pixelRatio },
-    uSize: { value: 3.1 },
+    uSize: { value: 3.3 },
     uHeartDim: { value: 0 }
   };
   const mat = new THREE.ShaderMaterial({
@@ -398,7 +463,7 @@ export function createParticleTree(parent, options = {}) {
 
     // 光环：0~0.16 先亮起，0.16~0.70 随汇聚加速，末尾收敛为装饰环
     const haloFade = THREE.MathUtils.smoothstep(t, 0.0, 0.16);
-    const haloSteady = 1 - 0.42 * THREE.MathUtils.smoothstep(t, 0.82, 1);
+    const haloSteady = 1 - 0.94 * THREE.MathUtils.smoothstep(t, 0.80, 1);
     const haloSpin = 0.10 + 1.45 * THREE.MathUtils.smoothstep(t, 0.16, 0.70);
     halos.forEach((h, i) => {
       const d = h.userData;
@@ -408,7 +473,8 @@ export function createParticleTree(parent, options = {}) {
         (0.82 + Math.sin(elapsed * 1.6 + i * 1.3) * 0.18);
     });
     if (baseGlow) {
-      baseGlow.material.opacity = 0.30 * haloFade * (0.8 + 0.2 * Math.sin(elapsed * 0.9));
+      baseGlow.material.opacity = 0.30 * haloFade * (1 - 0.85 * THREE.MathUtils.smoothstep(t, 0.82, 1)) *
+        (0.8 + 0.2 * Math.sin(elapsed * 0.9));
     }
     // 微弱星光：第一幕最亮，随后淡入背景持续闪烁
     starMat.opacity = 0.13 + 0.30 * (1 - THREE.MathUtils.smoothstep(t, 0.04, 0.46)) *

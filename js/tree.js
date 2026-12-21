@@ -1,19 +1,12 @@
 import * as THREE from 'three';
 import { QUALITY, LIGHT_PALETTES } from './config.js';
 import { rng, makeGlowTexture, easeOutCubic } from './utils.js';
-import { createParticleTree, TREE_SHAPE } from './particleTree.js';
+import { createParticleTree, sampleTreeSurface } from './particleTree.js';
 
-/** 与粒子树共用同一套轮廓，保证彩灯贴在树身上而不是悬空 */
+/** 与粒子树共用同一套分层枝条采样，彩灯贴在枝梢外缘，不会悬空或埋进树体 */
 function surfacePoint(random) {
-  const tier = Math.pow(random(), 1.18);
-  const radial = 0.78 + random() * 0.2;
-  let radius = TREE_SHAPE.baseRadius * Math.pow(1 - tier, 0.92) * TREE_SHAPE.scallop(tier) * radial;
-  if (tier < 0.13) radius += (0.13 - tier) * 2.6;
-  const arm = Math.floor(random() * TREE_SHAPE.arms);
-  const angle = (arm / TREE_SHAPE.arms) * Math.PI * 2 + tier * TREE_SHAPE.turns * Math.PI * 2
-    + (random() - 0.5) * 0.5;
-  const y = TREE_SHAPE.bottomY + tier * TREE_SHAPE.height + (random() - 0.5) * 0.08;
-  return new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+  const p = sampleTreeSurface(random, true);
+  return new THREE.Vector3(p.x, p.y, p.z);
 }
 
 function makeGift(w, h, d, boxColor, ribbonColor, seed) {
@@ -86,12 +79,12 @@ export function createTree(scene) {
     lightGroup.add(mesh);
 
     const glowMat = new THREE.SpriteMaterial({
-      map: glowTex, color: palette.glow, transparent: true, opacity: 0.34,
+      map: glowTex, color: palette.glow, transparent: true, opacity: 0.28,
       blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
     });
     const glow = new THREE.Sprite(glowMat);
     glow.position.copy(p);
-    glow.scale.setScalar(0.2);
+    glow.scale.setScalar(0.17);
     lightGroup.add(glow);
 
     const hit = new THREE.Mesh(hitGeo, hitMat);
@@ -269,9 +262,9 @@ export function createTree(scene) {
       light.pulse = Math.max(0, light.pulse - dt * 1.8);
       const pulseBoost = 1 + light.pulse * 2.2;
       const bright = on * twinkle * pulseBoost;
-      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.12 + bright * 1.4) * lightHeartFade);
-      light.glow.material.opacity = on * (0.32 + light.pulse * 0.45) * twinkle * heartFade;
-      light.glow.scale.setScalar((0.2 + light.pulse * 0.28) * (0.94 + Math.sin(elapsed * 2 + light.phase) * 0.06));
+      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.10 + bright * 0.9) * lightHeartFade);
+      light.glow.material.opacity = on * (0.26 + light.pulse * 0.42) * twinkle * heartFade;
+      light.glow.scale.setScalar((0.17 + light.pulse * 0.24) * (0.94 + Math.sin(elapsed * 2 + light.phase) * 0.06));
     }
 
     innerLights.forEach((l, i) => {
@@ -306,9 +299,9 @@ export function createTree(scene) {
     starMat.opacity = heartFade * (0.1 + 0.9 * starOn);
     starMesh.scale.setScalar(0.55 + heartFade * 0.45);
     starGlowMat.opacity = starOn * (0.68 + starBoost * 0.28) * heartFade;
-    starGlow.scale.setScalar((1.5 + starBoost * 1.4) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
-    starHaloMat.opacity = starOn * (0.24 + starBoost * 0.28) * heartFade;
-    starHalo.scale.setScalar(3.0 + starBoost * 2.2 + Math.sin(elapsed) * 0.14);
+    starGlow.scale.setScalar((1.15 + starBoost * 1.2) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
+    starHaloMat.opacity = starOn * (0.18 + starBoost * 0.24) * heartFade;
+    starHalo.scale.setScalar(2.2 + starBoost * 1.8 + Math.sin(elapsed) * 0.14);
     haloRing.rotation.z = elapsed * 0.16;
     haloRing.material.opacity = starOn * (0.36 + starBoost * 0.38) * heartFade;
     starMesh.rotation.z = Math.sin(elapsed * 0.45) * 0.07;

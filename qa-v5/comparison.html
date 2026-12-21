@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第五轮 · 分层树枝粒子圣诞树 · 视觉对比</title>
+<style>
+:root{--bg:#0c0a14;--panel:#171226;--line:#332b48;--text:#ece6f5;--muted:#a99fc0;--accent:#e8a6d8;--accent2:#b79cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+header{padding:38px 24px 22px;text-align:center;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:26px;letter-spacing:.5px;color:#fff}h2{font-size:18px;margin:30px 0 14px;color:var(--accent)}
+.sub{color:var(--muted);font-size:14px;margin-top:8px}
+main{max-width:1180px;margin:auto;padding:10px 20px 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figure img{width:100%;display:block;background:#000}
+figcaption{padding:9px 12px;font-size:13px;color:var(--muted)}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;background:#2a2038;color:var(--accent2);font-size:12px;margin-right:6px}
+ul{color:var(--muted);font-size:14px}li{margin:5px 0}
+.note{background:#1a1529;border-left:3px solid var(--accent);padding:12px 16px;border-radius:6px;color:var(--muted);font-size:14px}
+</style></head><body>
+<header><h1>第五轮 · 从圆锥到真正的圣诞树</h1>
+<div class="sub">保持粉紫粒子风格与第四轮电影感入场动画，重构粒子空间分布为 10 层向下垂的枝条</div></header>
+<main>
+<h2>修改前 → 修改后（正面 / 侧面）</h2>
+<div class="grid">
+<figure><img src="before-front.png"><figcaption><span class="badge">修改前</span>粒子填满圆锥，光滑无层次</figcaption></figure>
+<figure><img src="desk-angle-0.png"><figcaption><span class="badge">修改后</span>正面：层叠枝条、层间凹陷、尖顶</figcaption></figure>
+<figure><img src="before-side.png"><figcaption><span class="badge">修改前</span>侧面为均匀粒子锥</figcaption></figure>
+<figure><img src="desk-angle-90.png"><figcaption><span class="badge">修改后</span>侧面：枝条向外伸展并下垂，有空间厚度</figcaption></figure>
+</div>
+<h2>桌面端四视角</h2>
+<div class="grid">
+<figure><img src="desk-angle-0.png"><figcaption>0° 正面</figcaption></figure>
+<figure><img src="desk-angle-45.png"><figcaption>45° 斜角：可见枝条纵深</figcaption></figure>
+<figure><img src="desk-angle-90.png"><figcaption>90° 侧面：下垂枝条层次</figcaption></figure>
+<figure><img src="desk-angle-180.png"><figcaption>180° 背面：造型完整</figcaption></figure>
+</div>
+<h2>入场动画关键阶段（桌面）</h2>
+<div class="grid">
+<figure><img src="desk-stage-000.png"><figcaption>0% 深梅紫空间 + 星光</figcaption></figure>
+<figure><img src="desk-stage-018.png"><figcaption>18% 粒子涌现、光环成形</figcaption></figure>
+<figure><img src="desk-stage-054.png"><figcaption>54% 旋转汇聚</figcaption></figure>
+<figure><img src="desk-stage-071.png"><figcaption>71% 自下而上生长出分层树形</figcaption></figure>
+<figure><img src="desk-stage-100.png"><figcaption>100% 文字淡入、交互恢复</figcaption></figure>
+</div>
+<h2>手机端</h2>
+<div class="grid">
+<figure><img src="mob-angle-0.png"><figcaption>3600 粒子分级下仍保持分层</figcaption></figure>
+<figure><img src="mob-stage-071.png"><figcaption>手机端入场生长阶段</figcaption></figure>
+</div>
+<h2>验收结论</h2>
+<div class="note">桌面 21/21、手机 21/21 功能回归全部通过；入场心形、三道光环、9 礼物祝福、彩灯/烟花/音乐、360° 触屏与刷新重播均保留。粒子最终汇聚位置就是新的分层树形，不存在先圆锥后跳变。</div>
+<ul>
+<li>树身 10 层，每层 9~11 根方向错开的枝条，末端下垂。</li>
+<li>粒子分工：枝梢轮廓 52% / 枝条内部 38% / 层间星尘 10%，总数仍为 8000（手机 3600）。</li>
+<li>彩灯复用同一采样函数贴在枝梢外缘，不会悬空。</li>
+</ul>
+</main></body></html>

@@ -133,6 +133,14 @@ vendor/             本地 Three.js 与后处理插件
 
 42. 本地提交 `e097457`。因本环境 `github.com:443` 直连与代理均不可达（API 可达），改用 GitHub REST API 按原始顺序等价推送 `b205554` + `e097457`：远端 main 为 `073f69e`（API 将提交日期规范化为 UTC，故 SHA 与本地不同，但 tree 内容与历史一致），Pages 构建 `built`。公网冒烟 **桌面 8/8、手机 7/7 通过**：入场自动推进、8000/3600 粒子分级、心形 morph=1、结束后交互恢复、文案已更新、9 礼物可见、第 5 份祝福正确、无控制台错误（见 `qa-v4/public-results-*.json`、`qa-v4/public-100.png`）。
 
+### 第五轮：从圆锥改为分层树枝圣诞树
+
+43. 解决「粒子主体像光滑圆锥」的视觉问题。树身不再按 `baseRadius * pow(1-tier, 0.92)` 单调递减均匀填充，改为 **10 层向外伸展、末端下垂的枝条**：每层 9~11 根方向错开的枝，层间留凹陷；粒子不再是水平圆环。`LAYER_PROFILE` 预计算每层高度/半径/下垂系数，`LAYER_CDF` 按层半径加权分配粒子（底层更密、顶层收尖）。
+44. 新增并导出 `sampleTreeSurface(random, surface)`：粒子与彩灯共用同一套分层采样，`tree.js` 的 `surfacePoint()` 直接调用它（`surface=true` 取枝梢外缘），彩灯不会悬空或埋进树体。粒子分三类：枝梢轮廓 52%、枝条内部 38%、层间星尘 10%；轮廓粒子更亮更大、内部柔和，总数仍为 8000（手机 3600），未靠增加数量解决造型。
+45. 枝条曲线为 `y = layerY + 0.05(1-s) - radius * droop * s^1.5`，角度扩散收窄到 `0.06 + s*0.20`，形成有方向性的分叉枝条；层间起伏在高度直方图中呈奇偶交替（桌面 20 桶计数交替高低），证实非均匀圆锥填充。
+46. 视觉收敛：三道入场光环在动画结束后淡至约 2% 透明度、底部光晕同步收敛；彩灯光斑与灯珠亮度适度下调、树顶光晕缩小，让粉紫粒子成为视觉主体。粒子最终汇聚位置就是新树形，不存在「先形成圆锥再跳变」。
+47. 验收：桌面四视角（0°/45°/90°/180°）与手机端均能一眼看出层叠圣诞树，枝条有纵深与下垂层次；入场 6 阶段确认粒子从四散自然生长为分层树形。桌面 **21/21**、手机 **21/21** 回归全过，第四轮全部动画与功能（三道光环、汇聚生长、星星心形、9 礼物祝福、彩灯、烟花、音乐、360° 触屏、刷新重播）均保留。证据见 `qa-v5/comparison.html`、`qa-v5/results.json` 与各视角/阶段截图。
+
 ## 已知限制
 
 - 礼物盒有点击弹跳、柔光和祝福卡片，但没有打开盒盖的复杂动画（按需求设计如此）。
@@ -143,7 +151,7 @@ vendor/             本地 Three.js 与后处理插件
 ## 后续修改指南
 
 - 改彩灯颜色：`js/config.js` 中的 `LIGHT_PALETTES`。
-- 改粒子数量/心形粒子：`js/config.js` 中的 `QUALITY.particleCount`、`heartParticleCount`、`ambientSnowCount`（同时影响移动端性能）。树形轮廓、螺旋臂与配色在 `js/particleTree.js` 的 `TREE_SHAPE`、`makeGradient()`；着色器在 `POINT_VERT` / `POINT_FRAG` / `HEART_VERT`。彩灯贴附位置复用 `TREE_SHAPE`，改轮廓时无需同步调整。
+- 改粒子数量/心形粒子：`js/config.js` 中的 `QUALITY.particleCount`、`heartParticleCount`、`ambientSnowCount`（同时影响移动端性能）。树形轮廓在 `js/particleTree.js` 的 `TREE_SHAPE`（层数/枝条数）、`LAYER_PROFILE`（每层高度/半径/下垂）与 `sampleTreeSurface()`（粒子分布）；配色在 `makeGradient()`；着色器在 `POINT_VERT` / `POINT_FRAG` / `HEART_VERT`。彩灯贴附直接复用 `sampleTreeSurface(random, true)`，改树形时彩灯自动跟随，无需同步改 `js/tree.js`。
 - 改火焰形态：`js/fireplace.js` 中的 `flameFrag` 着色器。
 - 改旋律与节奏：`js/audio.js` 顶部的 `MELODY`、`CHORDS`、`STEP_DUR`。
 - 改 9 条礼物祝福：`js/blessings.js` 中数组按礼物顺序一一对应，改完刷新即可。
