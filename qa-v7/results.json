@@ -16,7 +16,13 @@
     "desktop_regression": { "passed": 21, "total": 21, "errors": [] },
     "mobile_regression": { "passed": 21, "total": 21, "errors": [] },
     "console_errors": [],
-    "visual_iterations": 8
+    "visual_iterations": 8,
+    "public_smoke": {
+      "url": "https://3hesx.github.io/merry-christmas-3d/",
+      "desktop": "9/9",
+      "mobile": "8/8",
+      "evidence": ["public-results-desktop.json", "public-results-mobile.json", "public-v7-desktop.png", "public-v7-mobile.png"]
+    }
   },
   "tree": {
     "draw_calls": "single THREE.Points + BufferGeometry + custom ShaderMaterial",

@@ -1,0 +1,47 @@
+{
+  "url": "https://3hesx.github.io/merry-christmas-3d/?v=v7public1797852440685",
+  "mode": "mobile",
+  "results": [
+    {
+      "name": "公网加载后入场推进中",
+      "pass": true,
+      "detail": "{\"intro\":0.15048695652381233,\"controls\":false,\"stats\":{\"particles\":10500,\"halos\":3,\"heartParticles\":180,\"starfield\":168}}"
+    },
+    {
+      "name": "公网粒子分级正确",
+      "pass": true,
+      "detail": "{\"particles\":10500,\"halos\":3,\"heartParticles\":180,\"starfield\":168}"
+    },
+    {
+      "name": "公网入场心形可显现",
+      "pass": true,
+      "detail": "{\"morph\":1}"
+    },
+    {
+      "name": "公网入场心形已复位（循环心形未启动前）",
+      "pass": true,
+      "detail": "{\"morph\":0}"
+    },
+    {
+      "name": "公网动画结束后交互恢复",
+      "pass": true,
+      "detail": "{\"controls\":true,\"wish\":\"愿所有美好，都如期而至。\",\"gifts\":9}"
+    },
+    {
+      "name": "公网文案已更新",
+      "pass": true,
+      "detail": "\"愿所有美好，都如期而至。\""
+    },
+    {
+      "name": "公网中心填充充足",
+      "pass": true,
+      "detail": "{\"ratio\":0.311,\"layers\":[92,73,101,126,164,249,372,917,740,421]}"
+    },
+    {
+      "name": "公网无脚本/控制台错误",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "errors": []
+}
