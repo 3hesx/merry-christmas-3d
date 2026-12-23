@@ -217,9 +217,12 @@ export function createTree(scene) {
 
     gift.userData.giftIndex = i;
     gift.userData.baseY = 0.02;
+    gift.userData.baseRotY = gift.rotation.y;
     gift.userData.hover = 0;
     gift.userData.hovered = false;
     gift.userData.bounce = 0;
+    gift.userData.opened = false;
+    gift.userData.vanish = 0;
     gift.userData.phase = random() * Math.PI * 2;
     gift.userData.glow = glow;
     group.add(gift);
@@ -245,11 +248,13 @@ export function createTree(scene) {
 
   // ---------- 动画 ----------
   let starBoost = 0;
+  let sceneDim = 0; // 终章灯光渐暗：0 正常，1 最暗，由 main.js 驱动
   const starBaseEmissive = starMat.emissiveIntensity;
   let onHeartBurst = null;
 
-  function update(elapsed, dt, intro) {
+  function update(elapsed, dt, intro, timeDt = dt) {
     const st = easeOutCubic(Math.min(1, intro));
+    const dimFade = 1 - sceneDim * 0.96;
 
     // 粒子树：汇聚 → 生长 → 提亮，以及星星→心形循环
     particles.update(elapsed, dt, intro);
@@ -267,48 +272,56 @@ export function createTree(scene) {
       light.pulse = Math.max(0, light.pulse - dt * 1.8);
       const pulseBoost = 1 + light.pulse * 2.2;
       const bright = on * twinkle * pulseBoost;
-      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.10 + bright * 0.68) * lightHeartFade);
-      light.glow.material.opacity = on * (0.16 + light.pulse * 0.32) * twinkle * heartFade;
+      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.10 + bright * 0.68) * lightHeartFade * dimFade);
+      light.glow.material.opacity = on * (0.16 + light.pulse * 0.32) * twinkle * heartFade * dimFade;
       light.glow.scale.setScalar((0.13 + light.pulse * 0.20) * (0.94 + Math.sin(elapsed * 2 + light.phase) * 0.06));
     }
 
     innerLights.forEach((l, i) => {
-      l.intensity = [0.95, 0.8, 0.7, 0.55][i] * (0.22 + st * 0.78) *
+      l.intensity = [0.95, 0.8, 0.7, 0.55][i] * (0.22 + st * 0.78) * dimFade *
         (0.95 + Math.sin(elapsed * 2.2 + i) * 0.05);
     });
 
-    // 礼物随树体从底部生长时一并浮现，避免开场就摆满完整场景
+    // 礼物随树体从底部生长时一并浮现，避免开场就摆满完整场景；
+    // 拆开后先弹跳闪光，再旋转上浮缩小消散，直到彻底消失。
     const giftReveal = THREE.MathUtils.smoothstep(Math.min(1, intro), 0.32, 0.62);
     for (const gift of gifts) {
       const u = gift.userData;
-      gift.visible = giftReveal > 0.01;
-      u.hover += ((u.hovered ? 1 : 0) - u.hover) * Math.min(1, dt * 9);
+      if (u.opened) u.vanish = Math.min(1, u.vanish + timeDt / 0.85);
+      const v = u.vanish;
+      const vEase = v * v * (3 - 2 * v);
+      gift.visible = giftReveal > 0.01 && v < 1;
+      u.hover += (((u.hovered && !u.opened) ? 1 : 0) - u.hover) * Math.min(1, dt * 9);
       u.bounce = Math.max(0, u.bounce - dt * 1.5);
       const k = 1 - u.bounce;
       const jump = u.bounce > 0 ? Math.max(0, Math.sin(Math.PI * k)) * 0.22 : 0;
-      gift.position.y = u.baseY + jump + u.hover * 0.045 + Math.sin(elapsed * 1.8 + u.phase) * u.hover * 0.012;
-      gift.scale.setScalar((1 + u.hover * 0.075 + jump * 0.16) * giftReveal);
-      gift.rotation.z = Math.sin(elapsed * 2.1 + u.phase) * u.hover * 0.035;
-      u.glow.material.opacity = u.hover * 0.42 + u.bounce * 0.34;
-      u.glow.scale.setScalar(0.85 + u.hover * 0.32 + u.bounce * 0.42);
-      u.boxMat.emissiveIntensity = u.hover * 0.5 + u.bounce * 0.7;
-      u.ribbonMat.emissiveIntensity = 1 + u.hover * 0.9 + u.bounce * 1.2;
+      const pop = v > 0 ? Math.sin(Math.min(1, v) * Math.PI) : 0;
+      gift.position.y = u.baseY + jump + vEase * 1.05 +
+        u.hover * 0.045 + Math.sin(elapsed * 1.8 + u.phase) * u.hover * 0.012;
+      const shrink = Math.max(0, 1 - vEase);
+      gift.scale.setScalar((1 + u.hover * 0.075 + jump * 0.16) * giftReveal * shrink);
+      gift.rotation.y = u.baseRotY + vEase * 1.6;
+      gift.rotation.z = Math.sin(elapsed * 2.1 + u.phase) * u.hover * 0.035 + vEase * 0.45;
+      u.glow.material.opacity = (u.hover * 0.42 + u.bounce * 0.34 + pop * 0.85) * dimFade;
+      u.glow.scale.setScalar(0.85 + u.hover * 0.32 + u.bounce * 0.42 + pop * 0.9);
+      u.boxMat.emissiveIntensity = (u.hover * 0.5 + u.bounce * 0.7 + pop * 1.1) * dimFade;
+      u.ribbonMat.emissiveIntensity = (1 + u.hover * 0.9 + u.bounce * 1.2 + pop * 1.5) * dimFade;
     }
 
     starBoost = Math.max(0, starBoost - dt * 0.55);
     const starOn = Math.min(1, Math.max(0, (intro - 0.62) / 0.32));
     const flare = 1 + starBoost * 1.8;
     starMat.emissiveIntensity = (0.35 + starOn * starBaseEmissive) * flare *
-      (0.94 + Math.sin(elapsed * 1.7) * 0.06);
+      (0.94 + Math.sin(elapsed * 1.7) * 0.06) * dimFade;
     // 树顶星星在最后一幕才真正亮起：随 starOn 渐显，心形出现时再让位
-    starMat.opacity = heartFade * (0.1 + 0.9 * starOn);
+    starMat.opacity = heartFade * (0.1 + 0.9 * starOn) * dimFade;
     starMesh.scale.setScalar(0.55 + heartFade * 0.45);
-    starGlowMat.opacity = starOn * (0.68 + starBoost * 0.28) * heartFade;
+    starGlowMat.opacity = starOn * (0.68 + starBoost * 0.28) * heartFade * dimFade;
     starGlow.scale.setScalar((1.15 + starBoost * 1.2) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
-    starHaloMat.opacity = starOn * (0.18 + starBoost * 0.24) * heartFade;
+    starHaloMat.opacity = starOn * (0.18 + starBoost * 0.24) * heartFade * dimFade;
     starHalo.scale.setScalar(2.2 + starBoost * 1.8 + Math.sin(elapsed) * 0.14);
     haloRing.rotation.z = elapsed * 0.16;
-    haloRing.material.opacity = starOn * (0.36 + starBoost * 0.38) * heartFade;
+    haloRing.material.opacity = starOn * (0.36 + starBoost * 0.38) * heartFade * dimFade;
     starMesh.rotation.z = Math.sin(elapsed * 0.45) * 0.07;
     starGroup.scale.setScalar((0.72 + st * 0.28) * (1 + starBoost * 0.16));
   }
@@ -338,6 +351,45 @@ export function createTree(scene) {
     if (gifts[index]) gifts[index].userData.bounce = 1;
   }
 
+  // 拆开礼物：标记为已开启并触发弹跳 → 上浮缩小消失；重复点击同一只返回 false
+  function openGift(index) {
+    const gift = gifts[index];
+    if (!gift || gift.userData.opened) return false;
+    const u = gift.userData;
+    u.opened = true;
+    u.hovered = false;
+    u.bounce = 1;
+    return true;
+  }
+
+  function isGiftOpened(index) {
+    return !!(gifts[index] && gifts[index].userData.opened);
+  }
+
+  function getOpenedGiftCount() {
+    return gifts.reduce((n, g) => n + (g.userData.opened ? 1 : 0), 0);
+  }
+
+  function allGiftsOpened() {
+    return getOpenedGiftCount() >= gifts.length;
+  }
+
+  // 重新摆回全部礼物（供「再拆一次」与测试使用）
+  function resetGifts() {
+    for (const gift of gifts) {
+      const u = gift.userData;
+      u.opened = false;
+      u.vanish = 0;
+      u.bounce = 0;
+      u.hovered = false;
+      u.hover = 0;
+    }
+  }
+
+  function setDim(v) {
+    sceneDim = Math.max(0, Math.min(1, v));
+  }
+
   function giftWorldPosition(index) {
     if (!gifts[index]) return new THREE.Vector3();
     const p = gifts[index].getWorldPosition(new THREE.Vector3());
@@ -348,6 +400,8 @@ export function createTree(scene) {
   const api = {
     group, lights, targets, starMesh, starGroup,
     gifts, giftTargets, update, cycleLight, boostStar,
+    openGift, isGiftOpened, resetGifts, setDim, allGiftsOpened,
+    get openedGiftCount() { return getOpenedGiftCount(); },
     particles,
     set onHeartBurst(fn) { onHeartBurst = fn; },
     get onHeartBurst() { return onHeartBurst; },

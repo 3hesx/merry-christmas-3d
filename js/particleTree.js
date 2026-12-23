@@ -169,6 +169,7 @@ const POINT_VERT = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uSize;
   uniform float uHeartDim; // 心形显现时压暗树尖粒子，让心形清晰可读
+  uniform float uDim;      // 终章灯光渐暗：0 正常，1 最暗
 
   varying vec3 vColor;
   varying float vAlpha;
@@ -226,8 +227,9 @@ const POINT_VERT = /* glsl */ `
 
     // 心形显现时压暗树尖附近粒子，避免心形被密集亮点淹没
     float topFade = 1.0 - uHeartDim * smoothstep(3.05, 3.9, position.y);
-    vColor = aColor * (0.52 + 0.68 * uBright) * (0.88 + 0.12 * twinkle) * aSeed.w * topFade;
-    vAlpha = visible * (0.22 + 0.40 * twinkle) * (0.42 + 0.58 * uBright) * topFade * (1.0 - 0.22 * inFlight);
+    float dimFade = 1.0 - uDim * 0.96;
+    vColor = aColor * (0.52 + 0.68 * uBright) * (0.88 + 0.12 * twinkle) * aSeed.w * topFade * dimFade;
+    vAlpha = visible * (0.22 + 0.40 * twinkle) * (0.42 + 0.58 * uBright) * topFade * (1.0 - 0.22 * inFlight) * dimFade;
   }
 `;
 
@@ -365,7 +367,8 @@ export function createParticleTree(parent, options = {}) {
     uBright: { value: 0 },
     uPixelRatio: { value: pixelRatio },
     uSize: { value: QUALITY.particleSize },
-    uHeartDim: { value: 0 }
+    uHeartDim: { value: 0 },
+    uDim: { value: 0 }
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -499,16 +502,21 @@ export function createParticleTree(parent, options = {}) {
   let heartMorph = 0;
   let heartBurst = false;
   let lastMorph = 0;
+  let sceneDim = 0; // 终章灯光渐暗强度，由 main.js 驱动
   const api = {
     group, points, halos, heart, starfield,
     get heartMorph() { return heartMorph; },
     get heartBurst() { return heartBurst; },
+    setDim: (v) => { sceneDim = Math.max(0, Math.min(1, v)); uniformDim(); },
     onHeartBurst: null,
     stats: { particles: count, halos: halos.length, heartParticles: heartCount, starfield: starCount }
   };
+  function uniformDim() { uniforms.uDim.value = sceneDim; }
+  uniformDim();
 
   function update(elapsed, dt, intro) {
     const t = Math.max(0, Math.min(1, intro));
+    const dimFade = 1 - sceneDim * 0.96;
     uniforms.uTime.value = elapsed;
     heartUniforms.uTime.value = elapsed;
 
@@ -524,16 +532,16 @@ export function createParticleTree(parent, options = {}) {
       const d = h.userData;
       h.rotation.z = elapsed * d.speed * TWO_PI * haloSpin + i * 0.7;
       h.rotation.x = d.tilt + Math.sin(elapsed * 0.35 + i) * 0.06;
-      h.material.opacity = d.opacity * haloFade * haloSteady *
+      h.material.opacity = d.opacity * haloFade * haloSteady * dimFade *
         (0.82 + Math.sin(elapsed * 1.6 + i * 1.3) * 0.18);
     });
     if (baseGlow) {
-      baseGlow.material.opacity = 0.30 * haloFade * (1 - 0.85 * THREE.MathUtils.smoothstep(t, 0.82, 1)) *
+      baseGlow.material.opacity = 0.30 * haloFade * (1 - 0.85 * THREE.MathUtils.smoothstep(t, 0.82, 1)) * dimFade *
         (0.8 + 0.2 * Math.sin(elapsed * 0.9));
     }
     // 微弱星光：第一幕最亮，随后淡入背景持续闪烁
-    starMat.opacity = 0.13 + 0.30 * (1 - THREE.MathUtils.smoothstep(t, 0.04, 0.46)) *
-      (0.85 + Math.sin(elapsed * 0.7) * 0.15);
+    starMat.opacity = (0.13 + 0.30 * (1 - THREE.MathUtils.smoothstep(t, 0.04, 0.46)) *
+      (0.85 + Math.sin(elapsed * 0.7) * 0.15)) * dimFade;
 
     // 树顶：第四幕约 11~12 秒短暂变成心形，随后恢复并进入常规 16 秒循环
     const introHeart = t < 1
@@ -552,7 +560,7 @@ export function createParticleTree(parent, options = {}) {
     }
     heartMorph = Math.max(introHeart, cycleMorph);
     heartUniforms.uMorph.value = heartMorph;
-    heartUniforms.uOpacity.value = (introDoneAt >= 0 || introHeart > 0 ? 1 : 0) * (0.12 + 0.88 * heartMorph);
+    heartUniforms.uOpacity.value = (introDoneAt >= 0 || introHeart > 0 ? 1 : 0) * (0.12 + 0.88 * heartMorph) * dimFade;
     uniforms.uHeartDim.value = heartMorph * 0.82;
     heartBurst = false;
     if (lastMorph < 0.5 && heartMorph >= 0.5 && api.onHeartBurst) {

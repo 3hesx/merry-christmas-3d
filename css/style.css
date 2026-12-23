@@ -383,6 +383,198 @@ html, body {
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes sparkle { 0%, 100% { opacity: .25; transform: scale(.82); } 50% { opacity: 1; transform: scale(1.15); } }
 
+/* ---------- 终章：灯光渐暗遮罩 + 大祝福 ---------- */
+#finaleVeil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: #01030a;
+  opacity: 0;
+}
+
+#grandBlessing {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(ellipse at 50% 42%, rgba(28, 16, 48, 0.62), rgba(2, 5, 14, 0.92) 78%);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s var(--ease);
+}
+#grandBlessing.shown { opacity: 1; pointer-events: auto; }
+
+.grand-aura {
+  position: absolute;
+  width: min(92vw, 780px);
+  height: min(92vw, 780px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 232, 0.18), rgba(176, 132, 255, 0.08) 42%, transparent 70%);
+  filter: blur(18px);
+  pointer-events: none;
+  animation: auraPulse 6s ease-in-out infinite;
+}
+
+.grand-stars span {
+  position: absolute;
+  color: #ffe9b8;
+  text-shadow: 0 0 18px rgba(255, 218, 150, 0.9), 0 0 40px rgba(255, 160, 220, 0.5);
+  animation: sparkle 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.grand-stars .g1 { top: 12%; left: 14%; font-size: 20px; }
+.grand-stars .g2 { top: 20%; right: 16%; font-size: 14px; animation-delay: .6s; }
+.grand-stars .g3 { bottom: 20%; left: 18%; font-size: 15px; animation-delay: 1.2s; }
+.grand-stars .g4 { bottom: 14%; right: 14%; font-size: 22px; animation-delay: 1.8s; }
+.grand-stars .g5 { top: 44%; left: 7%; font-size: 11px; animation-delay: 2.3s; }
+.grand-stars .g6 { top: 38%; right: 8%; font-size: 12px; animation-delay: 2.8s; }
+
+.grand-card {
+  position: relative;
+  width: min(92vw, 680px);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: clamp(28px, 5vh, 54px) clamp(22px, 5vw, 62px) clamp(24px, 4vh, 40px);
+  border-radius: 28px;
+  border: 1px solid rgba(255, 224, 172, 0.46);
+  background: linear-gradient(155deg, rgba(38, 26, 62, 0.78), rgba(10, 16, 36, 0.88));
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.62), 0 0 90px rgba(255, 170, 220, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  text-align: center;
+  animation: grandCardIn 1.4s var(--ease) both;
+  scrollbar-width: thin;
+}
+.grand-card::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border-radius: 21px;
+  border: 1px solid rgba(236, 211, 154, 0.16);
+  pointer-events: none;
+}
+.grand-card > * { position: relative; }
+
+.grand-kicker {
+  font-family: Georgia, "Songti SC", serif;
+  font-size: clamp(10px, 1.4vw, 12px);
+  letter-spacing: .36em;
+  text-indent: .36em;
+  color: rgba(255, 224, 172, .82);
+  opacity: 0;
+  animation: fadeUp .9s var(--ease) .35s forwards;
+}
+
+.grand-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 16px 0 8px;
+  color: rgba(255, 224, 172, .7);
+  font-size: 13px;
+  opacity: 0;
+  animation: fadeUp .9s var(--ease) .5s forwards;
+}
+.grand-ornament span {
+  width: 72px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 224, 172, .58), transparent);
+}
+
+.grand-title {
+  margin: 6px 0 0;
+  font-family: Georgia, "Songti SC", "STSong", serif;
+  font-size: clamp(26px, 4.6vw, 46px);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: .06em;
+  background: linear-gradient(180deg, #fffaf0 4%, #f7dda4 50%, #d5a45c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 24px rgba(255, 198, 110, .32));
+  opacity: 0;
+  animation: fadeUp 1.1s var(--ease) .7s forwards;
+}
+
+.grand-lines {
+  margin: clamp(18px, 3vh, 30px) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2vh, 12px);
+}
+.grand-lines p {
+  margin: 0;
+  font-size: clamp(14px, 1.9vw, 18px);
+  line-height: 1.9;
+  letter-spacing: .1em;
+  color: rgba(240, 244, 255, .94);
+  text-shadow: 0 0 18px rgba(200, 180, 255, .16);
+  opacity: 0;
+  animation: fadeUp 1s var(--ease) forwards;
+}
+
+.grand-signature {
+  margin-top: clamp(20px, 3.4vh, 34px);
+  font-family: Georgia, "Songti SC", serif;
+  font-size: clamp(14px, 2vw, 19px);
+  letter-spacing: .14em;
+  color: #ffe7bc;
+  text-shadow: 0 0 20px rgba(255, 208, 130, .4);
+  opacity: 0;
+  animation: fadeUp 1.1s var(--ease) 1.8s forwards;
+}
+
+.grand-closing {
+  margin-top: 12px;
+  font-size: clamp(10px, 1.3vw, 12px);
+  letter-spacing: .12em;
+  line-height: 1.8;
+  color: rgba(226, 232, 250, .6);
+  opacity: 0;
+  animation: fadeUp 1.1s var(--ease) 2.1s forwards;
+}
+
+.grand-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(22px, 3.6vh, 34px);
+  opacity: 0;
+  animation: fadeUp 1s var(--ease) 2.4s forwards;
+}
+.grand-actions button {
+  min-height: 46px;
+  padding: 10px 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 172, .62);
+  background: rgba(255, 224, 172, .14);
+  color: #fff1cf;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: .18em;
+  cursor: pointer;
+  transition: background .25s, transform .2s;
+  touch-action: manipulation;
+}
+.grand-actions button:hover { background: rgba(255, 224, 172, .26); }
+.grand-actions button:active { transform: scale(.97); }
+#grandReplay {
+  border-color: rgba(210, 220, 255, .34);
+  background: rgba(210, 220, 255, .06);
+  color: rgba(226, 236, 252, .84);
+}
+#grandReplay:hover { background: rgba(210, 220, 255, .16); }
+
+@keyframes grandCardIn { from { opacity: 0; transform: translateY(26px) scale(.95); } to { opacity: 1; transform: none; } }
+@keyframes auraPulse { 50% { opacity: .6; transform: scale(1.08); } }
+
 /* ---------- Loading ---------- */
 #loading {
   position: absolute;
@@ -492,6 +684,15 @@ html, body {
   .blessing-title { margin-top: 10px; }
   .blessing-text { font-size: 14px; line-height: 1.95; letter-spacing: .04em; min-height: 0; margin-top: 14px; }
   .blessing-divider { margin: 18px 0 16px; }
+  .grand-card { width: min(94vw, 440px); padding: 28px 20px 22px; max-height: 90vh; }
+  .grand-kicker { font-size: 9px; letter-spacing: .22em; text-indent: .22em; }
+  .grand-ornament span { width: 44px; }
+  .grand-title { font-size: clamp(23px, 6.2vw, 32px); }
+  .grand-lines { gap: 7px; }
+  .grand-lines p { font-size: 13.5px; line-height: 1.85; letter-spacing: .05em; }
+  .grand-signature { font-size: 14px; }
+  .grand-actions { gap: 10px; }
+  .grand-actions button { padding: 9px 18px; font-size: 11px; }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {

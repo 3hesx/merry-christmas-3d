@@ -8,11 +8,20 @@ export function initUI(handlers) {
   const blessingText = document.getElementById('blessingText');
   const blessingTitle = document.getElementById('blessingTitle');
   const blessingClose = document.getElementById('blessingClose');
+  const grandBlessing = document.getElementById('grandBlessing');
+  const grandKicker = document.getElementById('grandKicker');
+  const grandTitle = document.getElementById('grandTitle');
+  const grandLines = document.getElementById('grandLines');
+  const grandSignature = document.getElementById('grandSignature');
+  const grandClosing = document.getElementById('grandClosing');
+  const grandClose = document.getElementById('grandClose');
+  const grandReplay = document.getElementById('grandReplay');
   const brand = document.getElementById('brand');
   const hint = document.getElementById('hint');
   const label = musicBtn.querySelector('.label');
   let easterTimer = null;
   let blessingOpenedAt = 0;
+  let grandHideTimer = null;
 
   musicBtn.addEventListener('click', () => handlers.onMusic());
   resetBtn.addEventListener('click', () => handlers.onReset());
@@ -24,6 +33,14 @@ export function initUI(handlers) {
     // 短暂忽略，避免“刚打开就被关掉”。
     if (performance.now() - blessingOpenedAt < 400) return;
     if (e.target === blessing) hideBlessing();
+  });
+  grandClose.addEventListener('click', () => {
+    hideGrandBlessing();
+    if (handlers.onGrandClose) handlers.onGrandClose();
+  });
+  grandReplay.addEventListener('click', () => {
+    hideGrandBlessing();
+    if (handlers.onGrandReplay) handlers.onGrandReplay();
   });
 
   function setMusicState(on) {
@@ -51,11 +68,42 @@ export function initUI(handlers) {
   }
 
   function hideBlessing() {
+    if (blessing.classList.contains('hidden')) return;
     blessing.classList.add('hidden');
+    if (handlers.onBlessingClose) handlers.onBlessingClose();
   }
 
   function isBlessingOpen() {
     return !blessing.classList.contains('hidden');
+  }
+
+  function showGrandBlessing(data) {
+    clearTimeout(grandHideTimer);
+    grandKicker.textContent = data.kicker || '';
+    grandTitle.textContent = data.title || '';
+    grandLines.replaceChildren();
+    (data.lines || []).forEach((line, i) => {
+      const p = document.createElement('p');
+      p.textContent = line;
+      p.style.animationDelay = `${0.95 + i * 0.16}s`;
+      grandLines.appendChild(p);
+    });
+    grandSignature.textContent = data.signature || '';
+    grandClosing.textContent = data.closing || '';
+    grandBlessing.classList.remove('hidden');
+    // 触发淡入（下一帧再加 shown，保证 transition 生效）
+    void grandBlessing.offsetWidth;
+    grandBlessing.classList.add('shown');
+  }
+
+  function hideGrandBlessing() {
+    grandBlessing.classList.remove('shown');
+    clearTimeout(grandHideTimer);
+    grandHideTimer = setTimeout(() => grandBlessing.classList.add('hidden'), 1600);
+  }
+
+  function isGrandBlessingOpen() {
+    return !grandBlessing.classList.contains('hidden');
   }
 
   function hideLoading() {
@@ -75,6 +123,8 @@ export function initUI(handlers) {
 
   return {
     setMusicState, showEaster, hideEaster, showFallback,
-    showBlessing, hideBlessing, isBlessingOpen, hideLoading, setIntroText
+    showBlessing, hideBlessing, isBlessingOpen,
+    showGrandBlessing, hideGrandBlessing, isGrandBlessingOpen,
+    hideLoading, setIntroText
   };
 }

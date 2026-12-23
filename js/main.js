@@ -12,6 +12,7 @@ import { createFireplace } from './fireplace.js';
 import { createSnow } from './snow.js';
 import { createTree } from './tree.js';
 import { GIFT_BLESSINGS } from './blessings.js';
+import { GRAND_BLESSING } from './grandBlessing.js';
 import { OverlayFX } from './effects.js';
 import { ChristmasAudio } from './audio.js';
 import { initUI } from './ui.js';
@@ -35,7 +36,16 @@ function boot() {
       ui.setMusicState(on);
     },
     onReset: resetView,
-    onCloseEaster: () => ui.hideEaster()
+    onCloseEaster: () => ui.hideEaster(),
+    // 关闭最后一份礼物祝福卡片时，若九份祝福已全部拆完则开启终章
+    onBlessingClose: () => {
+      if (intro >= 1 && finalePhase === 'idle' && tree.allGiftsOpened()) startFinale();
+    },
+    onGrandClose: () => startRestore(),
+    onGrandReplay: () => {
+      tree.resetGifts();
+      startRestore();
+    }
   });
 
   const audio = new ChristmasAudio();
@@ -66,8 +76,9 @@ function boot() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   // ---------- 基础光照 ----------
-  scene.add(new THREE.HemisphereLight(0xc9a8ff, 0x2a1430, 0.52));
-  scene.add(new THREE.AmbientLight(0xffd9f2, 0.12));
+  const hemi = new THREE.HemisphereLight(0xc9a8ff, 0x2a1430, 0.52);
+  const amb = new THREE.AmbientLight(0xffd9f2, 0.12);
+  scene.add(hemi, amb);
   const key = new THREE.DirectionalLight(0xffc9e8, 0.72);
   key.position.set(-3.4, 6.2, 4.4);
   if (!LOW_POWER) {
@@ -174,10 +185,82 @@ function boot() {
 
   function resetView() {
     // 入场动画期间相机由电影镜头控制，禁用手动复位
-    if (intro < 1) return;
+    if (intro < 1 || ui.isGrandBlessingOpen()) return;
     camera.position.set(0, CAM_Y, HOME_Z);
     controls.target.set(0, TARGET_Y, 0);
     controls.update();
+  }
+
+  // ---------- 终章：九份礼物拆完 → 灯光渐暗再渐亮 → 大祝福 ----------
+  const veil = document.getElementById('finaleVeil');
+  const BASE_EXPOSURE = renderer.toneMappingExposure;
+  const BASE_LIGHT = {
+    hemi: hemi.intensity, amb: amb.intensity,
+    key: key.intensity, cool: coolFill.intensity
+  };
+  const FINALE = { dim: 3.0, hold: 1.2, rise: 3.0, restore: 1.6 };
+  let finalePhase = 'idle'; // idle | dim | hold | rise | blessing | restore
+  let finaleT = 0;
+  let sceneDim = 0;
+  let lastDimApplied = -1;
+
+  function applySceneDim(force = false) {
+    if (!force && Math.abs(sceneDim - lastDimApplied) < 0.0005) return;
+    lastDimApplied = sceneDim;
+    const f = 1 - sceneDim * 0.96;
+    renderer.toneMappingExposure = lerp(BASE_EXPOSURE, 0.14, sceneDim);
+    hemi.intensity = BASE_LIGHT.hemi * f;
+    amb.intensity = BASE_LIGHT.amb * f;
+    key.intensity = BASE_LIGHT.key * f;
+    coolFill.intensity = BASE_LIGHT.cool * f;
+    tree.setDim(sceneDim);
+    veil.style.opacity = String(sceneDim * 0.55);
+  }
+
+  function startFinale() {
+    if (finalePhase !== 'idle') return;
+    finalePhase = 'dim';
+    finaleT = 0;
+  }
+
+  function startRestore() {
+    finalePhase = 'restore';
+    finaleT = 0;
+  }
+
+  function revealGrandBlessing() {
+    finalePhase = 'blessing';
+    tree.boostStar();
+    ui.showGrandBlessing(GRAND_BLESSING);
+    audio.celebrate();
+    const s = toScreen(tree.starWorldPosition());
+    fx.burst(s.x, s.y, 'star');
+    const w = window.innerWidth, h = window.innerHeight;
+    setTimeout(() => { if (finalePhase === 'blessing') fx.burst(w * 0.22, h * 0.28, 'firework'); }, 420);
+    setTimeout(() => { if (finalePhase === 'blessing') fx.burst(w * 0.78, h * 0.32, 'firework'); }, 900);
+    setTimeout(() => { if (finalePhase === 'blessing') fx.burst(w * 0.50, h * 0.22, 'heart'); }, 1400);
+  }
+
+  function updateFinale(timeDt) {
+    if (finalePhase === 'idle') return;
+    finaleT += timeDt;
+    const ss = (u) => { const x = Math.max(0, Math.min(1, u)); return x * x * (3 - 2 * x); };
+    if (finalePhase === 'dim') {
+      sceneDim = ss(finaleT / FINALE.dim);
+      if (finaleT >= FINALE.dim) { sceneDim = 1; finalePhase = 'hold'; finaleT = 0; }
+    } else if (finalePhase === 'hold') {
+      sceneDim = 1;
+      if (finaleT >= FINALE.hold) { finalePhase = 'rise'; finaleT = 0; }
+    } else if (finalePhase === 'rise') {
+      sceneDim = 1 - 0.58 * ss(finaleT / FINALE.rise);
+      if (finaleT >= FINALE.rise) { sceneDim = 0.42; revealGrandBlessing(); }
+    } else if (finalePhase === 'blessing') {
+      sceneDim = 0.42;
+    } else if (finalePhase === 'restore') {
+      sceneDim = 0.42 * (1 - ss(finaleT / FINALE.restore));
+      if (finaleT >= FINALE.restore) { sceneDim = 0; finalePhase = 'idle'; }
+    }
+    applySceneDim();
   }
 
   // ---------- 点击 / 触摸交互 ----------
@@ -217,10 +300,12 @@ function boot() {
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(tree.giftTargets, false);
     if (!hits.length) return -1;
-    let bestIdx = hits[0].object.userData.giftIndex;
+    let bestIdx = -1;
     let bestDist = Infinity;
     for (const hit of hits) {
       const idx = hit.object.userData.giftIndex;
+      // 已拆开的礼物会消散，不再接受悬停或点击
+      if (tree.isGiftOpened(idx)) continue;
       const s = toScreen(tree.giftWorldPosition(idx));
       const d = Math.hypot(s.x - x, s.y - y);
       if (d < bestDist) { bestDist = d; bestIdx = idx; }
@@ -229,8 +314,8 @@ function boot() {
   }
 
   function updateGiftHover(x, y) {
-    // 入场动画尚未结束时不接受礼物悬停
-    if (intro < 1 || ui.isBlessingOpen()) { clearGiftHover(); return; }
+    // 入场动画尚未结束、祝福卡片或终章大祝福打开时，不接受礼物悬停
+    if (intro < 1 || ui.isBlessingOpen() || ui.isGrandBlessingOpen()) { clearGiftHover(); return; }
     const idx = pickGift(x, y);
     if (idx === hoveredGift) return;
     clearGiftHover();
@@ -242,7 +327,8 @@ function boot() {
   }
 
   function openGift(index) {
-    tree.bounceGift(index);
+    // 只处理尚未拆开的礼物；同一只礼物不会重复弹出祝福
+    if (!tree.openGift(index)) return;
     const s = toScreen(tree.giftWorldPosition(index));
     fx.burst(s.x, s.y, 'gift');
     ui.showBlessing(GIFT_BLESSINGS[index], index);
@@ -253,8 +339,8 @@ function boot() {
   function handleTap(x, y) {
     // 入场动画期间屏蔽礼物/彩灯/星星/烟花，结束后自动恢复
     if (intro < 1) return;
-    // 祝福卡片打开时，屏蔽烟花 / 彩灯 / 星星等一切场景点击
-    if (ui.isBlessingOpen()) return;
+    // 祝福卡片或终章大祝福打开时，屏蔽烟花 / 彩灯 / 星星等一切场景点击
+    if (ui.isBlessingOpen() || ui.isGrandBlessingOpen()) return;
     ndc.x = (x / window.innerWidth) * 2 - 1;
     ndc.y = -(y / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(ndc, camera);
@@ -306,7 +392,11 @@ function boot() {
   canvas.addEventListener('pointerleave', clearGiftHover);
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { ui.hideEaster(); ui.hideBlessing(); }
+    if (e.key === 'Escape') {
+      if (ui.isGrandBlessingOpen()) { ui.hideGrandBlessing(); startRestore(); }
+      ui.hideEaster();
+      ui.hideBlessing();
+    }
     if (e.key.toLowerCase() === 'm') {
       ui.setMusicState(audio.toggle());
     }
@@ -339,8 +429,15 @@ function boot() {
     starScreen: () => toScreen(tree.starWorldPosition()),
     giftScreen: (i) => toScreen(tree.giftWorldPosition(i)),
     blessings: GIFT_BLESSINGS,
+    grandBlessing: GRAND_BLESSING,
     giftCount: tree.gifts.length,
     get blessingOpen() { return ui.isBlessingOpen(); },
+    get grandBlessingOpen() { return ui.isGrandBlessingOpen(); },
+    get finaleState() {
+      return { phase: finalePhase, dim: sceneDim, opened: tree.openedGiftCount, total: tree.gifts.length };
+    },
+    startFinale,
+    openGift: (i) => openGift(i),
     get intro() { return intro; },
     // 冻结/设定开场进度，便于视觉验收逐帧截图；传 null 恢复自动推进
     setIntro: (v) => {
@@ -402,7 +499,8 @@ function boot() {
     room.update(elapsed);
     fireplace.update(elapsed, dt, intro);
     snow.update(elapsed, dt);
-    tree.update(elapsed, dt, intro);
+    tree.update(elapsed, dt, intro, timeDt);
+    updateFinale(timeDt);
     fx.update(dt);
     fx.draw();
 

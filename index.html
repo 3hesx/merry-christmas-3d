@@ -22,6 +22,7 @@
     <canvas id="scene" aria-label="3D 圣诞夜场景"></canvas>
     <canvas id="fx" aria-hidden="true"></canvas>
     <div id="vignette" aria-hidden="true"></div>
+    <div id="finaleVeil" aria-hidden="true"></div>
 
     <header id="brand">
       <div class="eyebrow">A DREAMY CHRISTMAS NIGHT</div>
@@ -64,6 +65,26 @@
         <p id="blessingText" class="blessing-text"></p>
         <div class="blessing-divider" aria-hidden="true"><span>✦</span></div>
         <button id="blessingClose" type="button">收下这份祝福</button>
+      </div>
+    </div>
+
+    <div id="grandBlessing" class="hidden" role="dialog" aria-modal="true" aria-labelledby="grandTitle">
+      <div class="grand-aura" aria-hidden="true"></div>
+      <div class="grand-stars" aria-hidden="true">
+        <span class="g1">✦</span><span class="g2">✧</span><span class="g3">✦</span>
+        <span class="g4">✧</span><span class="g5">✦</span><span class="g6">✧</span>
+      </div>
+      <div class="grand-card">
+        <div id="grandKicker" class="grand-kicker">MERRY CHRISTMAS · TO MY DEAREST</div>
+        <div class="grand-ornament" aria-hidden="true"><span></span>✦<span></span></div>
+        <h2 id="grandTitle" class="grand-title"></h2>
+        <div id="grandLines" class="grand-lines"></div>
+        <div id="grandSignature" class="grand-signature"></div>
+        <div id="grandClosing" class="grand-closing"></div>
+        <div class="grand-actions">
+          <button id="grandClose" type="button">收下这份心意</button>
+          <button id="grandReplay" type="button">再拆一次礼物</button>
+        </div>
       </div>
     </div>
 
