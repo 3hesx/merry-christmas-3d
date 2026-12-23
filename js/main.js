@@ -207,14 +207,18 @@ function boot() {
   function applySceneDim(force = false) {
     if (!force && Math.abs(sceneDim - lastDimApplied) < 0.0005) return;
     lastDimApplied = sceneDim;
-    const f = 1 - sceneDim * 0.96;
-    renderer.toneMappingExposure = lerp(BASE_EXPOSURE, 0.14, sceneDim);
+    // 高段急剧压暗：终章最暗时几乎全黑（曝光 0.015、光照仅剩 0.5%、遮罩 0.96）；
+    // 低段保持柔和，让大祝福浮现时背景树依旧清晰发亮。
+    const deep = Math.pow(sceneDim, 1.2);
+    const f = 1 - deep * 0.995;
+    renderer.toneMappingExposure = lerp(BASE_EXPOSURE, 0.015, Math.pow(sceneDim, 1.4));
     hemi.intensity = BASE_LIGHT.hemi * f;
     amb.intensity = BASE_LIGHT.amb * f;
     key.intensity = BASE_LIGHT.key * f;
     coolFill.intensity = BASE_LIGHT.cool * f;
     tree.setDim(sceneDim);
-    veil.style.opacity = String(sceneDim * 0.55);
+    // 遮罩 z-index 高于标题/提示/按钮，最暗时一并盖住，实现近乎全黑且平滑过渡
+    veil.style.opacity = String(Math.pow(sceneDim, 2.2) * 0.96);
   }
 
   function startFinale() {
@@ -314,16 +318,23 @@ function boot() {
   }
 
   function updateGiftHover(x, y) {
-    // 入场动画尚未结束、祝福卡片或终章大祝福打开时，不接受礼物悬停
+    // 入场动画尚未结束、祝福卡片或终章大祝福打开时，不接受礼物/炉火悬停
     if (intro < 1 || ui.isBlessingOpen() || ui.isGrandBlessingOpen()) { clearGiftHover(); return; }
     const idx = pickGift(x, y);
-    if (idx === hoveredGift) return;
-    clearGiftHover();
-    hoveredGift = idx;
-    if (idx >= 0) {
-      tree.setGiftHover(idx, true);
-      canvas.style.cursor = 'pointer';
+    if (idx !== hoveredGift) {
+      clearGiftHover();
+      hoveredGift = idx;
+      if (idx >= 0) tree.setGiftHover(idx, true);
     }
+    if (idx >= 0) {
+      canvas.style.cursor = 'pointer';
+      return;
+    }
+    // 悬停炉膛时给出可点击光标
+    ndc.x = (x / window.innerWidth) * 2 - 1;
+    ndc.y = -(y / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    canvas.style.cursor = raycaster.intersectObjects(fireplace.hitTargets, false).length ? 'pointer' : 'grab';
   }
 
   function openGift(index) {
@@ -353,6 +364,15 @@ function boot() {
     }
 
     const hits = raycaster.intersectObjects(tree.targets, false);
+    const fireHits = raycaster.intersectObjects(fireplace.hitTargets, false);
+    // 炉火与树体按射线距离择优：相机绕到侧后方时壁炉可能更靠前
+    if (fireHits.length && (!hits.length || fireHits[0].distance < hits[0].distance)) {
+      const lit = fireplace.toggle();
+      const s = toScreen(fireplace.fireWorldPosition());
+      fx.burst(s.x, s.y, lit ? 'star' : 'light');
+      audio.chime();
+      return;
+    }
     if (hits.length) {
       const obj = hits[0].object;
       if (obj.userData.light) {
@@ -427,6 +447,7 @@ function boot() {
     get frameCount() { return frameCount; },
     lightScreen: (i) => toScreen(tree.lights[i].pos),
     starScreen: () => toScreen(tree.starWorldPosition()),
+    fireScreen: () => toScreen(fireplace.fireWorldPosition()),
     giftScreen: (i) => toScreen(tree.giftWorldPosition(i)),
     blessings: GIFT_BLESSINGS,
     grandBlessing: GRAND_BLESSING,
@@ -497,7 +518,7 @@ function boot() {
     // 入场期间相机由运镜函数直接控制，避免 OrbitControls 的距离/角度钳制干扰
     if (intro >= 1) controls.update();
     room.update(elapsed);
-    fireplace.update(elapsed, dt, intro);
+    fireplace.update(elapsed, dt, intro, timeDt);
     snow.update(elapsed, dt);
     tree.update(elapsed, dt, intro, timeDt);
     updateFinale(timeDt);

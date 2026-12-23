@@ -167,9 +167,24 @@ export function createFireplace(scene) {
     group.add(sock);
   });
 
+  // 炉膛命中盒：点击火焰可熄灭 / 复燃
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 1.4, 0.8),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hit.position.set(0, 0.84, 0.48);
+  hit.userData.fireplace = true;
+  group.add(hit);
+  const hitTargets = [hit];
+
   let level = 0;
-  function update(elapsed, dt, intro) {
-    level += (Math.min(1, intro) - level) * Math.min(1, dt * 1.4);
+  let lit = true; // 点火开关：true 燃烧，false 熄灭
+  function toggle() { lit = !lit; return lit; }
+  function update(elapsed, dt, intro, timeDt = dt) {
+    // 用真实时钟推进熄灭/复燃，低帧率下也能在约 0.6 秒内完成过渡
+    const target = lit ? Math.min(1, intro) : 0;
+    level += (target - level) * Math.min(1, timeDt * 5.5);
+    if (Math.abs(target - level) < 0.001) level = target;
     const flicker = 0.82 + Math.sin(elapsed * 7.3) * 0.08 + Math.sin(elapsed * 13.7) * 0.05 + Math.sin(elapsed * 3.1) * 0.05;
     const intensity = level * flicker;
     flames.forEach((m, i) => {
@@ -179,7 +194,9 @@ export function createFireplace(scene) {
     glowMat.opacity = intensity * 0.5;
     glow.scale.setScalar(2.2 + intensity * 0.35 + Math.sin(elapsed * 4) * 0.08);
     fireLight.intensity = intensity * 1.9;
-    emberMat.opacity = 0.35 + intensity * 0.5;
+    logMat.emissiveIntensity = 0.05 + level * 0.4;
+    emberMat.opacity = level * 0.85;
+    embers.visible = level > 0.01;
 
     const arr = emberGeo.attributes.position.array;
     for (let i = 0; i < emberCount; i++) {
@@ -197,5 +214,10 @@ export function createFireplace(scene) {
   // 壁炉主体、火焰、火星与光照始终存在，不再随相机角度切换可见性。
   function updateCutaway() {}
 
-  return { group, update, updateCutaway };
+  return {
+    group, update, updateCutaway, hitTargets, toggle,
+    get lit() { return lit; },
+    get level() { return level; },
+    fireWorldPosition: () => group.localToWorld(new THREE.Vector3(0, 0.85, 0.55))
+  };
 }

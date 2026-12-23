@@ -254,7 +254,7 @@ export function createTree(scene) {
 
   function update(elapsed, dt, intro, timeDt = dt) {
     const st = easeOutCubic(Math.min(1, intro));
-    const dimFade = 1 - sceneDim * 0.96;
+    const dimFade = 1 - Math.pow(sceneDim, 1.2) * 0.995;
 
     // 粒子树：汇聚 → 生长 → 提亮，以及星星→心形循环
     particles.update(elapsed, dt, intro);

@@ -229,7 +229,7 @@ const POINT_VERT = /* glsl */ `
 
     // 心形显现时压暗树尖附近粒子，避免心形被密集亮点淹没
     float topFade = 1.0 - uHeartDim * smoothstep(3.05, 3.9, position.y);
-    float dimFade = 1.0 - uDim * 0.96;
+    float dimFade = 1.0 - pow(uDim, 1.2) * 0.995;
     vColor = aColor * (0.52 + 0.68 * uBright) * (0.88 + 0.12 * twinkle) * aSeed.w * topFade * dimFade;
     vAlpha = visible * (0.22 + 0.40 * twinkle) * (0.42 + 0.58 * uBright) * topFade * (1.0 - 0.22 * inFlight) * dimFade;
   }
@@ -518,7 +518,7 @@ export function createParticleTree(parent, options = {}) {
 
   function update(elapsed, dt, intro) {
     const t = Math.max(0, Math.min(1, intro));
-    const dimFade = 1 - sceneDim * 0.96;
+    const dimFade = 1 - Math.pow(sceneDim, 1.2) * 0.995;
     uniforms.uTime.value = elapsed;
     heartUniforms.uTime.value = elapsed;
 

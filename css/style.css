@@ -387,7 +387,7 @@ html, body {
 #finaleVeil {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 7;
   pointer-events: none;
   background: #01030a;
   opacity: 0;
