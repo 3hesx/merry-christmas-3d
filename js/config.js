@@ -12,7 +12,7 @@ export const REDUCED_MOTION =
 export const QUALITY = {
   // 粒子圣诞树：单个 Points 绘制，手机上减半以控制发热与帧率
   // 单个 Points 绘制，更密集的细密粉尘质感，且已消除离散分层
-  particleCount: LOW_POWER ? 14000 : 34000,
+  particleCount: LOW_POWER ? 19000 : 46000,
   heartParticleCount: LOW_POWER ? 180 : 320,
   lightCount: LOW_POWER ? 46 : 86,
   snowCount: LOW_POWER ? 170 : 380,
@@ -24,7 +24,7 @@ export const QUALITY = {
   bloomRadius: LOW_POWER ? 0.54 : 0.62,
   bloomThreshold: 0.62,
   // 粒子基础尺寸：粒子数提高后略收小光点，保持细密而不糊成一团
-  particleSize: LOW_POWER ? 2.35 : 2.60,
+  particleSize: LOW_POWER ? 2.20 : 2.45,
   fireworkParticles: LOW_POWER ? 42 : 78,
   starBurstParticles: LOW_POWER ? 70 : 130,
   maxMouseSparks: LOW_POWER ? 50 : 130,
