@@ -136,7 +136,7 @@ export function createTree(scene) {
   });
   starGeo.center();
   const starMat = new THREE.MeshStandardMaterial({
-    color: 0xffd8ee, emissive: 0xff7cc0, emissiveIntensity: 1.15,
+    color: 0xffd8ee, emissive: 0xff7cc0, emissiveIntensity: 1.0,
     metalness: 0.72, roughness: 0.2, transparent: true, opacity: 1
   });
   const starMesh = new THREE.Mesh(starGeo, starMat);
@@ -317,12 +317,12 @@ export function createTree(scene) {
     starMat.opacity = heartFade * (0.1 + 0.9 * starOn) * dimFade;
     starMesh.scale.setScalar(0.55 + heartFade * 0.45);
     // 收敛树顶光晕：保留五角星清晰轮廓，不过曝成白团
-    starGlowMat.opacity = starOn * (0.34 + starBoost * 0.14) * heartFade * dimFade;
-    starGlow.scale.setScalar((0.90 + starBoost * 0.6) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
-    starHaloMat.opacity = starOn * (0.08 + starBoost * 0.10) * heartFade * dimFade;
-    starHalo.scale.setScalar(1.6 + starBoost * 0.9 + Math.sin(elapsed) * 0.10);
+    starGlowMat.opacity = starOn * (0.24 + starBoost * 0.12) * heartFade * dimFade;
+    starGlow.scale.setScalar((0.82 + starBoost * 0.55) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
+    starHaloMat.opacity = starOn * (0.05 + starBoost * 0.08) * heartFade * dimFade;
+    starHalo.scale.setScalar(1.45 + starBoost * 0.8 + Math.sin(elapsed) * 0.10);
     haloRing.rotation.z = elapsed * 0.16;
-    haloRing.material.opacity = starOn * (0.22 + starBoost * 0.22) * heartFade * dimFade;
+    haloRing.material.opacity = starOn * (0.16 + starBoost * 0.20) * heartFade * dimFade;
     starMesh.rotation.z = Math.sin(elapsed * 0.45) * 0.07;
     starGroup.scale.setScalar((0.72 + st * 0.28) * (1 + starBoost * 0.16));
   }

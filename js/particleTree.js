@@ -37,103 +37,133 @@ function topY(tier) {
   return TREE_SHAPE.bottomY + TREE_SHAPE.height * Math.min(1, Math.max(0, tier));
 }
 
-// 采样一根「松枝」的骨架：软分层高度 + 交错方位。
-// 层内高度用三角分布连续散布、且枝梢大幅下垂跨越相邻层，因此俯仰角看不到圆盘缝；
-// 但同一枝轮的枝共享起 elevation，正面能读出参考图那种一层层向外伸展下垂的枝轮。
-function branchCluster(random) {
-  const L = TREE_SHAPE.layers;
-  // 层号偏下：宽底需要更多枝轮密度
-  const layer = Math.floor(Math.pow(random(), 1.18) * L);
-  const gap = 1 / (L - 1);
-  // 枝轮基准高度带随机偏移，打散整齐的水平条纹
-  const u = Math.min(1, Math.max(0, layer / (L - 1) + (random() - 0.5) * gap * 0.62));
-  // 层内连续散布（三角分布）：带宽略大于层间距，既让枝轮蓬松咬合无水平圆盘缝，
-  // 又保留一层层向外伸展、略微下垂的松枝簇轮廓
-  const tier = Math.min(1, Math.max(0,
-    u + (random() + random() - 1) * gap * 1.10));
-  const R = radiusAt(u);
-  // 每层枝数：底部多而长、顶部少而短
-  const branches = Math.max(8, Math.round(TREE_SHAPE.arms * (0.52 + 0.58 * (1 - u))));
-  const b = Math.floor(random() * branches);
-  // 相邻层半枝位错开 + 层间旋转，避免枝簇排成机械同心圆
-  const angle = ((b + (layer % 2) * 0.5) / branches) * TWO_PI + layer * 0.42
-    + (random() - 0.5) * (TWO_PI / branches) * 0.34;
-  return { tier, u, R, angle, branches };
+// ---------- 离散松枝骨架 ----------
+// 每根主枝有明确的向外伸展方向、根部轻微上扬与末端下垂；一簇簇粒子沿枝轴聚成
+// 「松针刷子」。根部高度连续分布（不按整数层量化）+ 黄金角铺方位，相邻枝自然交错遮挡，
+// 杜绝水平圆环，也不会糊成均匀粒子云。BRANCHES 只生成一次，粒子与彩灯共用同一套骨架。
+function makeBranches() {
+  const br = rng(7319);
+  const list = [];
+  const N = 168;
+  for (let i = 0; i < N; i++) {
+    // 根部高度连续偏下分布：宽底枝密、树尖收束，且无水平层对齐
+    const u0 = 0.055 + Math.pow(br(), 1.12) * 0.845; // 0.055 ~ 0.90
+    const R = radiusAt(u0);
+    // 黄金角铺方位 + 小抖动，相邻枝自然交错，不排成同心圆
+    const angle = (i * PHI + (br() - 0.5) * 0.28) % TWO_PI;
+    // 枝伸出长度：底部略收（保护礼物），中部长而饱满，顶部收短
+    const bottomTaper = THREE.MathUtils.smoothstep(u0, 0.02, 0.22);
+    const topTaper = 1 - 0.35 * THREE.MathUtils.smoothstep(u0, 0.68, 0.90);
+    const reach = (0.84 + 0.24 * bottomTaper) * topTaper * (0.88 + br() * 0.24);
+    // 末端下垂：底部收小（不垂到礼物前），中上部明显下垂形成层叠松枝
+    const droop = (0.19 + 0.11 * (1 - u0)) * (0.55 + 0.45 * bottomTaper) * (0.82 + br() * 0.36);
+    // 枝簇横向角半宽：让相邻枝自然交错遮挡，同时保留可辨的松枝束轮廓
+    const width = (0.17 + 0.11 * (1 - u0)) * (0.82 + br() * 0.36);
+    const arch = 0.05 + br() * 0.06; // 枝根轻微上扬
+    // 权重：底部与中部枝更粗、分到更多粒子
+    const weight = (0.70 + 0.55 * (1 - u0)) * (0.85 + br() * 0.30);
+    list.push({ u0, R, angle, reach, droop, width, arch, weight, cum: 0 });
+  }
+  let acc = 0;
+  for (const b of list) { acc += b.weight; b.cum = acc; }
+  list.totalWeight = acc;
+  return list;
+}
+const BRANCHES = makeBranches();
+
+function pickBranch(random) {
+  const x = random() * BRANCHES.totalWeight;
+  let lo = 0, hi = BRANCHES.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (BRANCHES[mid].cum < x) lo = mid + 1; else hi = mid;
+  }
+  return BRANCHES[lo];
 }
 
 /**
- * 在密集蓬松的圣诞树上采样一个点。
- * 四类粒子：A 主体填充（连续体积，填补中心）、B 枝叶主体（一簇簇向外伸展下垂的松枝束）、
- * C 枝叶边缘（枝梢外凸的细密蓬松针叶）、D 漂浮星尘。surface=true 时只取外缘，供彩灯贴附。
- * 返回 tier（0 底 1 顶，用于生长顺序与色彩渐变）、s、kind。
+ * 在离散枝骨架上采样一个点。
+ * 四类粒子 + 分区密度：A 内部填充（维持体积的暗底托）、B 中层枝叶主体（辨识度最高）、
+ * C 外层枝梢松针（细密蓬松）、D 外围少量星尘。surface=true 时贴枝梢外缘供彩灯使用。
+ * 返回 tier（0 底 1 顶）、s（离树心远近，用于亮度/尺寸层次）、kind。
  */
 export function sampleTreeSurface(random, surface = false) {
   if (surface) {
-    // 彩灯：贴在下垂枝轮的外缘枝梢，角度充分散开，避免灯珠排成直线或埋进树体
-    const L = TREE_SHAPE.layers;
-    const layer = Math.floor(Math.pow(random(), 1.06) * L);
-    const u = layer / (L - 1);
-    const R = radiusAt(u);
-    const branches = Math.max(8, Math.round(TREE_SHAPE.arms * (0.52 + 0.58 * (1 - u))));
-    const b = Math.floor(random() * branches);
-    const angle = ((b + (layer % 2) * 0.5) / branches) * TWO_PI + layer * 0.42
-      + (random() - 0.5) * (TWO_PI / branches) * 0.90;
-    const s = 0.84 + random() * 0.24;
-    const r = R * s;
-    const droop = 0.24 + 0.10 * (1 - u);
-    const y = topY(u) + 0.09 * (1 - s) - R * droop * Math.pow(s, 1.5) + (random() - 0.5) * 0.10;
-    return { x: Math.cos(angle) * r, y, z: Math.sin(angle) * r, tier: u, s, kind: 'edge' };
+    // 彩灯沿松枝外段一颗颗贴在枝梢，不悬空、不排成圆环
+    const b = pickBranch(random);
+    const t = 0.78 + random() * 0.28;
+    const r = b.R * (0.12 + b.reach * t);
+    const ang = b.angle + (random() + random() - 1) * b.width * 0.5;
+    const y = topY(b.u0) + b.arch * Math.sin(Math.min(1, t) * Math.PI)
+      - b.R * b.droop * Math.pow(t, 1.6);
+    return { x: Math.cos(ang) * r, y, z: Math.sin(ang) * r, tier: b.u0, s: t, kind: 'edge' };
   }
 
   const roll = random();
-  let kind, tier, s, r, angle, y;
+  let kind, x, y, z, tier, s;
 
-  if (roll < 0.22) {
-    // A 主体填充（约22%）：柔和暗底托起外层松枝束，收在树体内侧，不与外围枝叶混成均匀雾团
+  if (roll < 0.24) {
+    // A 内部填充（24%）：维持树体体积的暗底托，收在中内层，不外溢成均匀外壳
     kind = 'fill';
-    tier = Math.pow(random(), 1.18);
+    tier = 0.05 + Math.pow(random(), 1.15) * 0.83; // 0.05 ~ 0.88
     const R = radiusAt(tier);
-    s = Math.pow(random(), 0.92) * 0.78;
-    r = R * s;
-    angle = random() * TWO_PI;
+    s = Math.pow(random(), 0.82) * 0.78;
+    const r = R * s;
+    const angle = random() * TWO_PI;
+    x = Math.cos(angle) * r;
+    z = Math.sin(angle) * r;
     y = topY(tier) + (random() - 0.5) * 0.18;
-  } else if (roll < 0.88) {
-    // B 枝叶主体（约66%）：一簇簇从枝轮向外伸展、末端明显下垂的松针束。
-    // 角度扩散更窄，让同一枝路的粒子堆成清晰的「小刷子」，簇间留缝读出松枝层次。
-    kind = 'branch';
-    const c = branchCluster(random);
-    tier = c.tier;
-    const sub = random() < 0.5 ? -1 : 1;
-    // 枝路偏向外梢但中段更密（pow<1），s 可达 1.16 使枝尖外凸，边缘呈蓬松锯齿而非笔直锥边
-    s = 0.10 + Math.pow(random(), 0.68) * 1.06;
-    const twig = sub * (random() < 0.42 ? (TWO_PI / c.branches) * 0.30 : 0);
-    // 更窄角度抖动：粒子沿同一条松枝聚成清晰的「小刷子」，簇间留缝读出枝束
-    angle = c.angle + twig + (random() - 0.5) * (0.014 + s * 0.048);
-    r = c.R * s * (0.94 + random() * 0.12);
-    const droop = (0.22 + 0.10 * (1 - c.u)) * (0.88 + random() * 0.28);
-    y = topY(c.u) + 0.09 * (1 - s) - c.R * droop * Math.pow(s, 1.5) + (random() - 0.5) * 0.06;
-  } else if (roll < 0.985) {
-    // C 枝叶边缘（约10.5%）：枝梢外伸的蓬松针叶，成小簇聚集、外凸偏亮
-    kind = 'edge';
-    const c = branchCluster(random);
-    tier = c.tier;
-    s = 0.90 + Math.pow(random(), 0.68) * 0.30;
-    angle = c.angle + (random() - 0.5) * (0.03 + s * 0.07);
-    r = c.R * s;
-    const droop = (0.22 + 0.10 * (1 - c.u)) * (0.88 + random() * 0.28);
-    y = topY(c.u) - c.R * droop * Math.pow(s, 1.5) + (random() - 0.5) * 0.07;
+  } else if (roll < 0.975) {
+    // B 中层枝叶（42%）+ C 外层枝梢松针（31.5%）：挂在同一套离散枝骨架上
+    const b = pickBranch(random);
+    const isTip = roll >= 0.66;
+    kind = isTip ? 'edge' : 'branch';
+    // 沿枝轴 t：中层覆盖枝根到枝梢、外层偏梢；略超 1 形成外凸蓬松针尖
+    const t = isTip
+      ? 0.48 + Math.pow(random(), 0.80) * 0.60   // 0.48 ~ 1.08
+      : 0.08 + Math.pow(random(), 0.82) * 0.90;  // 0.08 ~ 0.98
+    // 纺锤形横向展幅：枝中段宽、根与梢收窄，外层更蓬松
+    const profile = Math.sin(Math.min(1, t) * Math.PI) * 0.75 + 0.25;
+    const spread = b.width * profile * (isTip ? 1.30 : 1.05);
+    const ang = b.angle + (random() + random() - 1) * spread;
+    const rad = b.R * (0.12 + b.reach * t) + (random() - 0.5) * 0.06;
+    const arch = b.arch * Math.sin(Math.min(1, t) * Math.PI);
+    const needleThick = (isTip ? 0.062 : 0.052) * (0.45 + 0.55 * t);
+    y = topY(b.u0) + arch - b.R * b.droop * Math.pow(t, 1.6)
+      + (random() + random() - 1) * needleThick;
+    x = Math.cos(ang) * rad;
+    z = Math.sin(ang) * rad;
+    tier = b.u0;
+    s = t;
   } else {
-    // D 漂浮星尘（约1.5%）：仅少量从边缘缓慢飘散，减少底部过度扩散
+    // D 外围星尘（2.5%）：少量独立漂浮，避开树底与树顶
     kind = 'dust';
-    tier = 0.18 + random() * 0.80;
+    tier = 0.22 + random() * 0.58; // 0.22 ~ 0.80
     const R = radiusAt(tier);
-    s = 1.02 + random() * 0.20;
-    r = R * s;
-    angle = random() * TWO_PI;
-    y = topY(tier) + (random() - 0.5) * 0.30;
+    s = 1.04 + random() * 0.22;
+    const r = R * s;
+    const angle = random() * TWO_PI;
+    x = Math.cos(angle) * r;
+    z = Math.sin(angle) * r;
+    y = topY(tier) + (random() - 0.5) * 0.24;
   }
 
-  return { x: Math.cos(angle) * r, y, z: Math.sin(angle) * r, tier, s, kind };
+  // 树底收紧：减少地面附近散乱粒子，让 9 个礼物盒完整清晰
+  if (y < 0.72) {
+    const k = THREE.MathUtils.clamp((0.72 - y) / 0.55, 0, 1);
+    const maxR = 1.58 - 0.42 * k; // y 越低，允许半径越小
+    const r = Math.hypot(x, z);
+    if (r > maxR && r > 1e-4) {
+      const sc = maxR / r;
+      x *= sc; z *= sc;
+    }
+    if (y < 0.38) y = 0.38 + (0.38 - y) * 0.25;
+  }
+  // 树尖收束：星星下方不出现独立粒子团
+  const ceiling = 3.84;
+  if (y > ceiling) y = ceiling - (y - ceiling) * 0.35;
+
+  return { x, y, z, tier, s, kind };
 }
 
 // 抖音参考图配色：柔和玫瑰粉 → 樱花粉 → 兰紫的明显渐变，避免荧光感与过曝洗白
@@ -155,6 +185,7 @@ function gradientAt(stops, t) {
 
 const LAVENDER = new THREE.Color('#b48be8');
 const SILVER = new THREE.Color('#fff4fb');
+const ROSE_GOLD = new THREE.Color('#ffd3ae');
 
 const POINT_VERT = /* glsl */ `
   attribute vec3 aStart;
@@ -218,6 +249,8 @@ const POINT_VERT = /* glsl */ `
 
     float twinkle = 0.80 + 0.20 * sin(uTime * (1.5 + aSeed.y * 2.2) + ph);
     float perspective = 9.0 / max(1.0, -mv.z);
+    // 不同视距的粒子给不同亮度：近处枝叶稍亮、远处稍暗，强化 45°/90° 的空间厚度
+    float depthShade = clamp(1.16 - (-mv.z - 6.0) * 0.075, 0.66, 1.16);
     float visible = emerge;
     // 汇聚途中粒子略大、透明度降低，形成柔和的运动拖影；落位后恢复清晰
     float inFlight = smoothstep(0.06, 0.34, uIntro) * (1.0 - grow);
@@ -227,8 +260,8 @@ const POINT_VERT = /* glsl */ `
     // 心形显现时压暗树尖附近粒子，避免心形被密集亮点淹没
     float topFade = 1.0 - uHeartDim * smoothstep(3.05, 3.9, position.y);
     float dimFade = 1.0 - pow(uDim, 1.2) * 0.995;
-    // 颜色不再被放大到过曝：保住玫瑰粉/樱花粉/兰紫的饱和度，仅靠 aSeed.w 控制明暗层次
-    vColor = aColor * (0.70 + 0.30 * uBright) * (0.90 + 0.10 * twinkle) * aSeed.w * topFade * dimFade;
+    // 颜色不再被放大到过曝：保住玫瑰粉/樱花粉/兰紫的饱和度，仅靠 aSeed.w 与视距控制明暗层次
+    vColor = aColor * (0.70 + 0.30 * uBright) * (0.90 + 0.10 * twinkle) * aSeed.w * depthShade * topFade * dimFade;
     vAlpha = visible * (0.55 + 0.30 * twinkle) * (0.55 + 0.45 * uBright) * topFade * (1.0 - 0.20 * inFlight) * dimFade;
   }
 `;
@@ -322,16 +355,16 @@ export function createParticleTree(parent, options = {}) {
       starts[i * 3 + 2] = sr * Math.sin(se) * Math.sin(sa);
     }
 
-    // 色彩：玫瑰粉→樱花粉→兰紫渐变，约 12% 兰紫点缀；
-    // 约 3.2% 银白星芒 + 枝梢少量浅白高光，模拟参考图粉色主体上的精致亮点而不占大面积
+    // 色彩：玫瑰粉→樱花粉→兰紫渐变，约 12% 兰紫点缀；玫瑰金/银白只作少量点缀
     const c = gradientAt(stops, Math.pow(tier, 1.12));
     if (random() < 0.12) c.lerp(LAVENDER, 0.28 + random() * 0.24);
     const highlight = random();
-    const isStar = highlight < 0.032;
+    const isStar = highlight < 0.026;
     if (isStar) c.lerp(SILVER, 0.80 + random() * 0.18);
-    else if (kind === 'edge' && highlight < 0.24) c.lerp(SILVER, 0.28 + random() * 0.22);
-    // 内部填充压暗做底托，外围枝叶/边缘更亮，形成空间层次而非均匀粉雾
-    const shade = kind === 'fill' ? 0.54 : kind === 'branch' ? 0.96 : kind === 'edge' ? 1.10 : 0.82;
+    else if (highlight < 0.042) c.lerp(ROSE_GOLD, 0.42 + random() * 0.22);
+    else if (kind === 'edge' && highlight < 0.20) c.lerp(SILVER, 0.22 + random() * 0.18);
+    // 内部填充压暗做底托，中层枝叶主体与外层枝梢更亮，形成空间层次
+    const shade = kind === 'fill' ? 0.48 : kind === 'branch' ? 0.98 : kind === 'edge' ? 1.08 : 0.78;
     const bottomBoost = 1 + 0.06 * (1 - tier);
     c.multiplyScalar((0.90 + random() * 0.18) * (1 - 0.03 * tier) * shade * bottomBoost);
     if (isStar) c.multiplyScalar(1.65); // 少量星芒提亮，制造精致高光
@@ -339,14 +372,16 @@ export function createParticleTree(parent, options = {}) {
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
 
-    // 尺寸分层：填充粒子小而暗，枝叶主体最大最清晰，边缘略小，仅少量星芒放大
-    const sizeBase = kind === 'fill' ? 0.42 : kind === 'branch' ? 1.05 : kind === 'edge' ? 0.88 : 0.58;
-    const sparkle = isStar ? 2.0 : 1.0;
-    seeds[i * 4] = (sizeBase + random() * 0.26) * sparkle * (1.20 - 0.22 * tier);
+    // 尺寸分层：填充小而暗，枝叶主体最饱满清晰，枝梢松针略细，外围星尘中等，仅星芒放大
+    const sizeBase = kind === 'fill' ? 0.40 : kind === 'branch' ? 1.18 : kind === 'edge' ? 0.80 : 0.62;
+    const sparkle = isStar ? 2.05 : 1.0;
+    // 沿枝位置 s 影响尺寸与亮度：枝根偏小偏暗、枝梢偏大偏亮，避免所有粒子同一尺寸
+    const radial = THREE.MathUtils.clamp(sp.s, 0, 1.1);
+    seeds[i * 4] = (sizeBase + random() * 0.24) * sparkle * (0.80 + 0.28 * radial) * (1.14 - 0.20 * tier);
     seeds[i * 4 + 1] = random();                         // 闪烁相位 / 出场错落
     seeds[i * 4 + 2] = tier * 0.5 + random() * 0.1;      // 生长阈值（下先上后）
-    const brightBase = kind === 'fill' ? 0.55 : kind === 'branch' ? 0.90 : kind === 'edge' ? 1.04 : 0.76;
-    seeds[i * 4 + 3] = brightBase * (0.88 + random() * 0.20);
+    const brightBase = kind === 'fill' ? 0.50 : kind === 'branch' ? 0.94 : kind === 'edge' ? 1.02 : 0.74;
+    seeds[i * 4 + 3] = brightBase * (0.84 + random() * 0.22) * (0.86 + 0.20 * radial);
 
     // 每颗粒子属于四道高度/半径不同的光环之一，角速度有正有负，形成交织星尘
     const ring = i % 4;
@@ -567,7 +602,8 @@ export function createParticleTree(parent, options = {}) {
     }
     heartMorph = Math.max(introHeart, cycleMorph);
     heartUniforms.uMorph.value = heartMorph;
-    heartUniforms.uOpacity.value = (introDoneAt >= 0 || introHeart > 0 ? 1 : 0) * (0.12 + 0.88 * heartMorph) * dimFade;
+    // 树尖星形轮廓只在心形变形期间显现，静止时彻底隐藏，避免星星下方出现独立粒子团
+    heartUniforms.uOpacity.value = (introDoneAt >= 0 || introHeart > 0 ? 1 : 0) * heartMorph * dimFade;
     uniforms.uHeartDim.value = heartMorph * 0.82;
     heartBurst = false;
     if (lastMorph < 0.5 && heartMorph >= 0.5 && api.onHeartBurst) {
