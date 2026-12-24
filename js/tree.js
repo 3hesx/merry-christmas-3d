@@ -108,12 +108,12 @@ export function createTree(scene) {
   }
   group.add(lightGroup);
 
-  // ---------- 树内补光：改为粉紫玫瑰金，与粒子同色系 ----------
+  // ---------- 树内补光：暖白/香槟金 + 壁炉侧暖黄，衬出墨绿松针与金色装饰 ----------
   const innerLights = [
-    [0xff8fd0, 0.95, 1.4, 1.5, 1.1],
-    [0xa77bff, 0.8, -1.4, 1.2, 0.9],
-    [0xffc9e8, 0.7, 0.4, 2.7, -1.1],
-    [0xd2a4ff, 0.55, -0.9, 0.9, 1.5]
+    [0xffe6b8, 0.90, 1.4, 1.5, 1.1],
+    [0xffc06a, 0.85, 1.8, 1.3, -1.5],
+    [0xfff2d6, 0.65, 0.4, 2.7, -1.1],
+    [0xb8dcc0, 0.48, -1.2, 0.9, 1.3]
   ].map(([color, intensity, x, y, z]) => {
     const l = new THREE.PointLight(color, intensity, 5.6, 2);
     l.position.set(x, y, z);
@@ -136,8 +136,8 @@ export function createTree(scene) {
   });
   starGeo.center();
   const starMat = new THREE.MeshStandardMaterial({
-    color: 0xffd8ee, emissive: 0xff7cc0, emissiveIntensity: 1.15,
-    metalness: 0.72, roughness: 0.2, transparent: true, opacity: 1
+    color: 0xffe9b0, emissive: 0xffc25c, emissiveIntensity: 1.15,
+    metalness: 0.78, roughness: 0.2, transparent: true, opacity: 1
   });
   const starMesh = new THREE.Mesh(starGeo, starMat);
   // 参考图的树顶星更小巧，缩小本体与光晕但保留原命中盒尺寸
@@ -147,7 +147,7 @@ export function createTree(scene) {
   starGroup.add(starMesh);
 
   const starGlowMat = new THREE.SpriteMaterial({
-    map: glowTex, color: 0xffa8dc, transparent: true, opacity: 0.8,
+    map: glowTex, color: 0xffd98a, transparent: true, opacity: 0.8,
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
   });
   const starGlow = new THREE.Sprite(starGlowMat);
@@ -155,7 +155,7 @@ export function createTree(scene) {
   starGroup.add(starGlow);
 
   const starHaloMat = new THREE.SpriteMaterial({
-    map: glowTex, color: 0xc9a2ff, transparent: true, opacity: 0.28,
+    map: glowTex, color: 0xffe4a8, transparent: true, opacity: 0.28,
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
   });
   const starHalo = new THREE.Sprite(starHaloMat);
@@ -164,7 +164,7 @@ export function createTree(scene) {
 
   const haloRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.66, 0.008, 6, 64),
-    new THREE.MeshBasicMaterial({ color: 0xffd0ec, transparent: true, opacity: 0.42, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: 0xffe9b8, transparent: true, opacity: 0.42, toneMapped: false })
   );
   haloRing.scale.setScalar(0.85);
   starGroup.add(haloRing);
@@ -206,7 +206,7 @@ export function createTree(scene) {
     giftTargets.push(hit);
 
     const glowMat = new THREE.SpriteMaterial({
-      map: glowTex, color: i % 2 ? 0xc9a8ff : 0xff9ed8,
+      map: glowTex, color: i % 2 ? 0xffd98a : 0xfff0d0,
       transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
       depthWrite: false, toneMapped: false
     });
@@ -232,7 +232,7 @@ export function createTree(scene) {
   // ---------- 树裙 ----------
   const skirt = new THREE.Mesh(
     new THREE.CircleGeometry(2.35, 56),
-    new THREE.MeshStandardMaterial({ color: 0x35152f, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ color: 0x11261b, roughness: 0.95 })
   );
   skirt.rotation.x = -Math.PI / 2;
   skirt.position.y = 0.014;
@@ -240,7 +240,7 @@ export function createTree(scene) {
   group.add(skirt);
   const skirtTrim = new THREE.Mesh(
     new THREE.TorusGeometry(2.32, 0.018, 6, 64),
-    new THREE.MeshStandardMaterial({ color: 0xe0a8c8, metalness: 0.8, roughness: 0.28 })
+    new THREE.MeshStandardMaterial({ color: 0xd8be88, metalness: 0.8, roughness: 0.28 })
   );
   skirtTrim.rotation.x = Math.PI / 2;
   skirtTrim.position.y = 0.02;
@@ -248,6 +248,7 @@ export function createTree(scene) {
 
   // ---------- 动画 ----------
   let starBoost = 0;
+  let cameraRef = null;
   let sceneDim = 0; // 终章灯光渐暗：0 正常，1 最暗，由 main.js 驱动
   const starBaseEmissive = starMat.emissiveIntensity;
   let onHeartBurst = null;
@@ -266,19 +267,20 @@ export function createTree(scene) {
     for (const light of lights) {
       const on = Math.min(1, Math.max(0, (intro - light.threshold) / 0.13));
       // 每颗灯只在自身点亮时刻出现：未到时刻隐藏灯珠，避免在粉色光晕上留下黑色小点
-      light.mesh.visible = on > 0.01;
+      light.mesh.visible = on > 0.08;
       light.on = on;
       const twinkle = 0.86 + Math.sin(elapsed * 1.6 + light.phase) * 0.12 + Math.sin(elapsed * 3.9 + light.phase * 2) * 0.05;
       light.pulse = Math.max(0, light.pulse - dt * 1.8);
       const pulseBoost = 1 + light.pulse * 2.2;
       const bright = on * twinkle * pulseBoost;
-      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.10 + bright * 0.68) * lightHeartFade * dimFade);
+      // 灯珠一开始就保持足够亮度，避免刚出现时颜色过暗在松针上呈黑色小点
+      light.mesh.material.color.copy(light.baseColor).multiplyScalar((0.62 + bright * 0.38) * lightHeartFade * dimFade);
       light.glow.material.opacity = on * (0.16 + light.pulse * 0.32) * twinkle * heartFade * dimFade;
       light.glow.scale.setScalar((0.13 + light.pulse * 0.20) * (0.94 + Math.sin(elapsed * 2 + light.phase) * 0.06));
     }
 
     innerLights.forEach((l, i) => {
-      l.intensity = [0.95, 0.8, 0.7, 0.55][i] * (0.22 + st * 0.78) * dimFade *
+      l.intensity = [0.90, 0.85, 0.65, 0.48][i] * (0.22 + st * 0.78) * dimFade *
         (0.95 + Math.sin(elapsed * 2.2 + i) * 0.05);
     });
 
@@ -309,8 +311,9 @@ export function createTree(scene) {
     }
 
     starBoost = Math.max(0, starBoost - dt * 0.55);
-    // 树顶星星在第四幕「星光降临」才真正亮起
+    // 树顶星星在第四幕「星光降临」才真正亮起；此前完全隐藏，避免环绕视角露出星体/辉光伪影
     const starOn = Math.min(1, Math.max(0, (intro - 0.70) / 0.18));
+    starGroup.visible = starOn > 0.01;
     const flare = 1 + starBoost * 1.8;
     starMat.emissiveIntensity = (0.35 + starOn * starBaseEmissive) * flare *
       (0.94 + Math.sin(elapsed * 1.7) * 0.06) * dimFade;
@@ -318,13 +321,19 @@ export function createTree(scene) {
     starMat.opacity = heartFade * (0.1 + 0.9 * starOn) * dimFade;
     starMesh.scale.setScalar(0.55 + heartFade * 0.45);
     // 收敛树顶光晕：保留五角星清晰轮廓，不过曝成白团
-    starGlowMat.opacity = starOn * (0.34 + starBoost * 0.14) * heartFade * dimFade;
-    starGlow.scale.setScalar((0.90 + starBoost * 0.6) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
-    starHaloMat.opacity = starOn * (0.08 + starBoost * 0.10) * heartFade * dimFade;
-    starHalo.scale.setScalar(1.6 + starBoost * 0.9 + Math.sin(elapsed) * 0.10);
+    starGlowMat.opacity = starOn * (0.32 + starBoost * 0.14) * heartFade * dimFade;
+    starGlow.scale.setScalar((0.88 + starBoost * 0.6) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
+    starHaloMat.opacity = starOn * (0.07 + starBoost * 0.10) * heartFade * dimFade;
+    starHalo.scale.setScalar(1.5 + starBoost * 0.9 + Math.sin(elapsed) * 0.10);
     haloRing.rotation.z = elapsed * 0.16;
     haloRing.material.opacity = starOn * (0.22 + starBoost * 0.22) * heartFade * dimFade;
-    starMesh.rotation.z = Math.sin(elapsed * 0.45) * 0.07;
+    // 星星始终正面朝向相机，保证 360° 与环绕运镜下都是完整五角星轮廓
+    if (cameraRef) {
+      starMesh.lookAt(cameraRef.position);
+      starMesh.rotateZ(Math.sin(elapsed * 0.45) * 0.07);
+    } else {
+      starMesh.rotation.z = Math.sin(elapsed * 0.45) * 0.07;
+    }
     starGroup.scale.setScalar((0.72 + st * 0.28) * (1 + starBoost * 0.16));
   }
 
@@ -415,6 +424,7 @@ export function createTree(scene) {
       gifts: gifts.length
     },
     setGiftHover, bounceGift, giftWorldPosition,
+    setCamera: (cam) => { cameraRef = cam; },
     starWorldPosition: () => starGroup.getWorldPosition(new THREE.Vector3()),
     lightWorldPosition: (light) => light.mesh.getWorldPosition(new THREE.Vector3())
   };

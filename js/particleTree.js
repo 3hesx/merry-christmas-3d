@@ -123,17 +123,17 @@ export function sampleTreeSurface(random, surface = false) {
   return { x: p.x, y: p.y, z: p.z, tier, s, kind };
 }
 
-// ---------- 粉紫梦幻渐变配色（对照参考图：柔粉紫 + 珍珠白高光，克制玫红饱和） ----------
+// ---------- 高级墨绿渐变配色（深祖母绿主体 + 墨绿内影 + 浅祖母绿外层 + 薄荷/香槟金点缀） ----------
 const GRADIENT = [
-  new THREE.Color('#d98ab8'), // 底部柔玫瑰粉
-  new THREE.Color('#e9a0cc'), // 中下樱花粉
-  new THREE.Color('#f0b0da'), // 中部柔樱粉
-  new THREE.Color('#d5a6e6'), // 中上粉兰紫
-  new THREE.Color('#bba4ee')  // 树尖兰紫
+  new THREE.Color('#0d3a27'), // 底部墨绿阴影
+  new THREE.Color('#124c34'), // 中下深祖母绿
+  new THREE.Color('#18603f'), // 中部深祖母绿
+  new THREE.Color('#20734b'), // 中上祖母绿
+  new THREE.Color('#2b8559')  // 树尖浅祖母绿
 ];
-const LAVENDER = new THREE.Color('#bfa0f0');
-const PEARL = new THREE.Color('#fff4fc');
-const ROSE_GOLD = new THREE.Color('#ffe0c6');
+const SPRUCE = new THREE.Color('#2e8f5e');    // 浅祖母绿点缀
+const MINT = new THREE.Color('#7fd4a8');      // 薄荷绿针缘高光（少量）
+const CHAMPAGNE = new THREE.Color('#e8cfa0'); // 柔和香槟金局部反光
 
 function gradientAt(t) {
   const x = Math.min(0.9999, Math.max(0, t)) * (GRADIENT.length - 1);
@@ -173,9 +173,9 @@ function makeNeedleTuftGeometry(random, needleCount) {
     const mid2 = [dx * len * 0.55 - sx * halfW, dy * len * 0.55 - sy * halfW, dz * len * 0.55 - sz * halfW];
     const ridge = [dx * len * 0.55 + 0.010, dy * len * 0.55 + 0.010, dz * len * 0.55 + 0.010];
     const tip = [dx * len, dy * len, dz * len];
-    const cRoot = [0.66, 0.58, 0.70];
-    const cMid = [0.88, 0.84, 0.92];
-    const cTip = [1.0, 0.97, 1.0];
+    const cRoot = [0.60, 0.68, 0.62];
+    const cMid = [0.86, 0.93, 0.88];
+    const cTip = [1.0, 1.0, 0.97];
     // 两侧面，构成带脊的立体针叶
     pushTri(root, mid, ridge, cRoot, cMid, cMid);
     pushTri(root, ridge, mid2, cRoot, cMid, cMid);
@@ -196,6 +196,84 @@ function makeCrystalGeometry() {
   return g;
 }
 
+/** 合并多个非索引 BufferGeometry（保留 position/normal），用于铃铛、蝴蝶结等组合小件 */
+function mergeGeos(geos) {
+  const pos = [], norm = [];
+  for (const g of geos) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    const p = ng.getAttribute('position'), n = ng.getAttribute('normal');
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      norm.push(n.getX(i), n.getY(i), n.getZ(i));
+    }
+    ng.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  return out;
+}
+
+/** 精致小铃铛：车削钟形轮廓 + 底部小铃舌 */
+function makeBellGeometry() {
+  const profile = [
+    [0.004, 0.088], [0.028, 0.084], [0.040, 0.062], [0.048, 0.028],
+    [0.062, -0.018], [0.070, -0.042], [0.058, -0.044], [0.044, -0.010]
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  const bell = new THREE.LatheGeometry(profile, 12);
+  const clapper = new THREE.SphereGeometry(0.017, 8, 6);
+  clapper.translate(0, -0.050, 0);
+  const loop = new THREE.TorusGeometry(0.015, 0.005, 5, 10);
+  loop.translate(0, 0.098, 0);
+  return mergeGeos([bell, clapper, loop]);
+}
+
+/** 金色雪花挂饰：六臂主枝 + 每臂两对分叉 */
+function makeSnowflakeGeometry() {
+  const arm = [];
+  const stem = new THREE.BoxGeometry(0.012, 0.15, 0.008);
+  stem.translate(0, 0.075, 0);
+  arm.push(stem);
+  for (const h of [0.065, 0.105]) {
+    for (const s of [-1, 1]) {
+      const twig = new THREE.BoxGeometry(0.009, 0.046, 0.007);
+      twig.translate(0, 0.023, 0);
+      twig.rotateZ(s * 0.72);
+      twig.translate(0, h, 0);
+      arm.push(twig);
+    }
+  }
+  const unitArm = mergeGeos(arm);
+  const parts = [];
+  for (let a = 0; a < 6; a++) {
+    const g = unitArm.clone();
+    g.rotateZ((a / 6) * TWO_PI);
+    parts.push(g);
+  }
+  parts.push(new THREE.OctahedronGeometry(0.022, 0));
+  return mergeGeos(parts);
+}
+
+/** 小型蝴蝶结：两个环抱丝带圈 + 中心结 */
+function makeBowGeometry() {
+  const parts = [];
+  for (const s of [-1, 1]) {
+    const loop = new THREE.TorusGeometry(0.055, 0.016, 6, 14, Math.PI * 1.7);
+    loop.scale(1.0, 0.68, 0.65);
+    loop.rotateZ(s * 0.42);
+    loop.translate(s * 0.058, 0, 0);
+    parts.push(loop);
+    const tail = new THREE.BoxGeometry(0.026, 0.075, 0.010);
+    tail.rotateZ(s * 0.35);
+    tail.translate(s * 0.032, -0.062, 0);
+    parts.push(tail);
+  }
+  const knot = new THREE.SphereGeometry(0.026, 8, 6);
+  knot.scale(0.9, 1.1, 0.9);
+  parts.push(knot);
+  return mergeGeos(parts);
+}
+
 /**
  * 给标准材质注入生长 + 终章压暗 + 流动光泽。
  * aGrow 为逐实例生长阈值（0 底先长、1 顶后长），uIntro 驱动 scale 0→1，
@@ -203,6 +281,7 @@ function makeCrystalGeometry() {
  */
 function injectGrowth(material, shared, opts = {}) {
   const flowAmp = opts.flowAmp || 0.0;
+  const flowColor = opts.flowColor || [0.08, 0.10, 0.04]; // 柔和香槟金/绿金流动光泽
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uIntro = shared.uIntro;
     shader.uniforms.uTime = shared.uTime;
@@ -220,7 +299,7 @@ function injectGrowth(material, shared, opts = {}) {
       '#include <dithering_fragment>',
       `#include <dithering_fragment>
        float flow = 0.5 + 0.5 * sin(vWorldPos.y * 2.4 - uTime * 2.2 + atan(vWorldPos.z, vWorldPos.x) * 2.0);
-       gl_FragColor.rgb += vec3(0.16, 0.05, 0.13) * ${flowAmp.toFixed(3)} * flow * vGrow;
+       gl_FragColor.rgb += vec3(${flowColor.map(v => v.toFixed(3)).join(', ')}) * ${flowAmp.toFixed(3)} * flow * vGrow;
        gl_FragColor.rgb *= (1.0 - pow(uDim, 1.2) * 0.995);`
     );
     // 传入世界坐标供流动光泽采样
@@ -232,7 +311,7 @@ function injectGrowth(material, shared, opts = {}) {
     );
     shader.fragmentShader = 'varying vec3 vWorldPos;\n' + shader.fragmentShader;
   };
-  material.customProgramCacheKey = () => 'xmastree-' + flowAmp;
+  material.customProgramCacheKey = () => 'xmastree-' + flowAmp + '-' + flowColor.join(',');
   return material;
 }
 
@@ -353,17 +432,17 @@ export function createParticleTree(parent, options = {}) {
   const tmpColor = new THREE.Color();
 
   // ---------- 1. 树干（随枝条生长自下而上抽出，始终藏在松针内；含终章压暗） ----------
-  const trunkH = TREE_SHAPE.height + 0.30;
+  const trunkH = TREE_SHAPE.height - 0.10; // 顶端收进树冠内，不长出松针
   const trunkGeo = new THREE.CylinderGeometry(0.028, 0.088, trunkH, 10);
   trunkGeo.translate(0, trunkH / 2, 0); // 原点移到底部，便于从下往上生长
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1c1020, roughness: 0.98, metalness: 0.0 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.98, metalness: 0.0 });
   trunkMat.onBeforeCompile = (sh) => {
     sh.uniforms.uDim = shared.uDim;
     sh.uniforms.uIntro = shared.uIntro;
     sh.vertexShader = 'uniform float uIntro;\n' + sh.vertexShader;
     sh.vertexShader = sh.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n transformed.y *= smoothstep(0.10, 0.80, uIntro);'
+      '#include <begin_vertex>\n transformed.y *= smoothstep(0.18, 0.90, uIntro);'
     );
     sh.fragmentShader = 'uniform float uDim;\n' + sh.fragmentShader;
     sh.fragmentShader = sh.fragmentShader.replace(
@@ -380,7 +459,7 @@ export function createParticleTree(parent, options = {}) {
   // 旋转几何体使 +Y 对齐 +X，方便用 setFromUnitVectors(X_AXIS, dir)
   branchGeo.rotateZ(-Math.PI / 2);
   const branchMat = injectGrowth(new THREE.MeshStandardMaterial({
-    color: 0x6a3a5c, roughness: 0.85, metalness: 0.05
+    color: 0x1e3a2a, roughness: 0.85, metalness: 0.05
   }), shared, { flowAmp: 0.0 });
   const branchMesh = new THREE.InstancedMesh(branchGeo, branchMat, skeleton.length);
   const branchGrow = new Float32Array(skeleton.length);
@@ -411,10 +490,10 @@ export function createParticleTree(parent, options = {}) {
   const needlesPerTuft = QUALITY.needlesPerTuft;
   const tuftGeo = makeNeedleTuftGeometry(rng(4242), needlesPerTuft);
   const tuftMat = injectGrowth(new THREE.MeshStandardMaterial({
-    color: 0xffffff, vertexColors: true, roughness: 0.64, metalness: 0.04,
-    emissive: new THREE.Color(0x6b3a72), emissiveIntensity: 0.16,
+    color: 0xffffff, vertexColors: true, roughness: 0.62, metalness: 0.06,
+    emissive: new THREE.Color(0x0b3320), emissiveIntensity: 0.14,
     side: THREE.DoubleSide
-  }), shared, { flowAmp: 0.42 });
+  }), shared, { flowAmp: 0.24, flowColor: [0.13, 0.11, 0.04] });
   const tuftMesh = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount);
   const tuftGrow = new Float32Array(tuftCount);
 
@@ -455,14 +534,14 @@ export function createParticleTree(parent, options = {}) {
       // 生长阈值：与枝条一致的自下而上，同层内按枝长错落
       tuftGrow[cursor] = Math.min(0.90, 0.14 + br.u * 0.66 + s * 0.05 + (random() - 0.5) * 0.06);
 
-      // 粉紫渐变 + 珍珠白 / 玫瑰金 / 兰紫点缀；内部压暗、外缘提亮形成层次
+      // 墨绿渐变 + 薄荷绿针缘高光 / 香槟金局部反光 / 浅祖母绿点缀；内部压暗成墨绿阴影、外缘提亮
       const tier = Math.min(1, Math.max(0, (tmpPos.y - TREE_SHAPE.bottomY) / TREE_SHAPE.height));
       tmpColor.copy(gradientAt(Math.pow(tier, 1.10)));
       const spark = random();
-      if (spark < 0.09) tmpColor.lerp(PEARL, 0.55 + random() * 0.35);
-      else if (spark < 0.12) tmpColor.lerp(ROSE_GOLD, 0.30 + random() * 0.25);
-      else if (spark < 0.24) tmpColor.lerp(LAVENDER, 0.25 + random() * 0.28);
-      const shade = (s < 0.42 ? 0.66 : s > 0.86 ? 1.22 : 0.92) * (0.88 + random() * 0.24);
+      if (spark < 0.06 && s > 0.70) tmpColor.lerp(MINT, 0.35 + random() * 0.30);
+      else if (spark < 0.095 && s > 0.78) tmpColor.lerp(CHAMPAGNE, 0.22 + random() * 0.24);
+      else if (spark < 0.26) tmpColor.lerp(SPRUCE, 0.20 + random() * 0.28);
+      const shade = (s < 0.42 ? 0.56 : s > 0.86 ? 1.26 : 0.92) * (0.88 + random() * 0.24);
       tmpColor.multiplyScalar(shade);
       tuftMesh.setColorAt(cursor, tmpColor);
     }
@@ -473,18 +552,18 @@ export function createParticleTree(parent, options = {}) {
   tuftMesh.frustumCulled = false;
   group.add(tuftMesh);
 
-  // ---------- 4. 梦幻水晶装饰（InstancedMesh，半透明自发光） ----------
+  // ---------- 4. 透明冰晶装饰（InstancedMesh，半透明自发光，收敛点缀） ----------
   const crystalCount = options.crystalCount || QUALITY.crystalCount;
   const crystalGeo = makeCrystalGeometry();
   const crystalMat = injectGrowth(new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: 0.10, metalness: 0.25,
-    emissive: new THREE.Color(0xe8a8e0), emissiveIntensity: 0.58,
-    transparent: true, opacity: 0.78, depthWrite: false,
+    color: 0xffffff, roughness: 0.08, metalness: 0.30,
+    emissive: new THREE.Color(0x9cc6d8), emissiveIntensity: 0.30,
+    transparent: true, opacity: 0.58, depthWrite: false,
     side: THREE.DoubleSide
-  }), shared, { flowAmp: 0.85 });
+  }), shared, { flowAmp: 0.42, flowColor: [0.10, 0.14, 0.14] });
   const crystalMesh = new THREE.InstancedMesh(crystalGeo, crystalMat, crystalCount);
   const crystalGrow = new Float32Array(crystalCount);
-  const crystalPal = [0xffc0e6, 0xd9b6ff, 0xffffff, 0xffe4cc];
+  const crystalPal = [0xd8f2ff, 0xffffff, 0xf0e2c4, 0xc4e8f4];
   for (let i = 0; i < crystalCount; i++) {
     const br = skeleton[Math.floor(random() * skeleton.length)];
     // 水晶点缀在外层枝叶之间，不堆积遮挡松针
@@ -511,6 +590,294 @@ export function createParticleTree(parent, options = {}) {
   if (crystalMesh.instanceColor) crystalMesh.instanceColor.needsUpdate = true;
   crystalMesh.frustumCulled = false;
   group.add(crystalMesh);
+
+  // ---------- 4.5 螺旋灯带：4~5 圈沿锥形轮廓连续缠绕 + 渐进闪烁灯珠 ----------
+  // 螺旋半径取枝梢外缘略内嵌处，既贴合蓬松松针、又不穿模或悬浮远离树体
+  const garlandTurns = QUALITY.garlandTurns;
+  const bulbCount = options.garlandBulbCount || QUALITY.garlandBulbCount;
+  const GARLAND_PHASE = 0.35;
+  function garlandPoint(u, out = new THREE.Vector3()) {
+    const tier = 0.935 - u * 0.875; // 树顶附近 -> 树底
+    const angle = u * garlandTurns * TWO_PI + GARLAND_PHASE;
+    // 树尖处半径更收紧，避免细顶处灯带外飘；向下逐渐贴合外缘松针
+    const topTuck = 0.88 + 0.14 * Math.min(1, u / 0.14);
+    const R = radiusAt(tier) * (topTuck + 0.010 * Math.sin(u * 31.0));
+    // 跟随枝条末端下垂趋势，让灯带贴合外缘松针而非悬在上方
+    const y = topY(tier) - 0.03 - 0.16 * (1 - tier) * (1 - 0.3 * tier);
+    return out.set(Math.cos(angle) * R, y, Math.sin(angle) * R);
+  }
+
+  // 连续灯线（细铜金导线，沿螺旋 3D 曲线）
+  const curvePts = [];
+  const curveSteps = 260;
+  for (let i = 0; i <= curveSteps; i++) curvePts.push(garlandPoint(i / curveSteps));
+  const garlandCurve = new THREE.CatmullRomCurve3(curvePts);
+  const garlandWireGeo = new THREE.TubeGeometry(garlandCurve, curveSteps, 0.007, 4, false);
+  const garlandWireMat = new THREE.MeshStandardMaterial({
+    color: 0x6b5228, metalness: 0.65, roughness: 0.45
+  });
+  garlandWireMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uIntro = shared.uIntro;
+    sh.uniforms.uDim = shared.uDim;
+    sh.vertexShader = 'varying float vWireU;\nuniform float uIntro;\n' + sh.vertexShader;
+    sh.vertexShader = sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       vWireU = uv.x;
+       float wr = smoothstep(0.46 + uv.x * 0.20, 0.58 + uv.x * 0.20, uIntro);
+       transformed *= wr;`
+    );
+    sh.fragmentShader = 'varying float vWireU;\nuniform float uDim;\n' + sh.fragmentShader;
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      '#include <dithering_fragment>\n gl_FragColor.rgb *= (1.0 - pow(uDim, 1.2) * 0.995);'
+    );
+  };
+  garlandWireMat.customProgramCacheKey = () => 'xmas-garland-wire';
+  const garlandWire = new THREE.Mesh(garlandWireGeo, garlandWireMat);
+  garlandWire.frustumCulled = false;
+  group.add(garlandWire);
+
+  // 灯珠实体（InstancedMesh，GPU 逐珠渐进闪烁 + 呼吸，无需每帧回写）
+  const bulbGeo = new THREE.SphereGeometry(0.026, 7, 6);
+  const bulbPhase = new Float32Array(bulbCount);
+  const bulbFreq = new Float32Array(bulbCount);
+  const bulbBreath = new Float32Array(bulbCount);
+  const bulbRevealU = new Float32Array(bulbCount);
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  bulbMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uIntro = shared.uIntro;
+    sh.uniforms.uTime = shared.uTime;
+    sh.uniforms.uDim = shared.uDim;
+    sh.vertexShader = 'attribute float aPhase;\nattribute float aFreq;\nattribute float aBreath;\nattribute float aRevealU;\nvarying float vTw;\nvarying float vRev;\nuniform float uTime;\nuniform float uIntro;\n' + sh.vertexShader;
+    sh.vertexShader = sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       float fast = 0.5 + 0.5 * sin(uTime * aFreq + aPhase);
+       float slow = 0.5 + 0.5 * sin(uTime * 0.65 + aPhase * 1.7);
+       vTw = mix(0.58 + 0.42 * fast, 0.70 + 0.30 * slow, aBreath);
+       vRev = smoothstep(0.46 + aRevealU * 0.20, 0.58 + aRevealU * 0.20, uIntro);`
+    );
+    sh.fragmentShader = 'varying float vTw;\nvarying float vRev;\nuniform float uDim;\n' + sh.fragmentShader;
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      '#include <dithering_fragment>\n gl_FragColor.rgb *= 0.78 * vTw * vRev * (1.0 - pow(uDim, 1.2) * 0.995);'
+    );
+  };
+  bulbMat.customProgramCacheKey = () => 'xmas-garland-bulb';
+  const garlandBulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, bulbCount);
+  const bulbGlowPos = new Float32Array(bulbCount * 3);
+  const bulbGlowCol = new Float32Array(bulbCount * 3);
+  const bulbPal = [0xfff1d2, 0xf5dfb0, 0xeecf92, 0xffd98c]; // 暖白主色 + 香槟金/柔和金辅色
+  for (let i = 0; i < bulbCount; i++) {
+    const u = (i + 0.5) / bulbCount;
+    garlandPoint(u, tmpPos);
+    dummy.position.copy(tmpPos);
+    const bs = 0.82 + random() * 0.42;
+    dummy.scale.setScalar(bs);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    garlandBulbs.setMatrixAt(i, dummy.matrix);
+    tmpColor.setHex(bulbPal[Math.floor(random() * bulbPal.length)]);
+    garlandBulbs.setColorAt(i, tmpColor);
+    bulbGlowPos[i * 3] = tmpPos.x;
+    bulbGlowPos[i * 3 + 1] = tmpPos.y;
+    bulbGlowPos[i * 3 + 2] = tmpPos.z;
+    bulbGlowCol[i * 3] = tmpColor.r;
+    bulbGlowCol[i * 3 + 1] = tmpColor.g;
+    bulbGlowCol[i * 3 + 2] = tmpColor.b;
+    bulbPhase[i] = random() * TWO_PI;
+    bulbFreq[i] = 0.9 + random() * 1.8;
+    bulbBreath[i] = random() < 0.32 ? 1 : 0;
+    bulbRevealU[i] = u;
+  }
+  bulbGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(bulbPhase, 1));
+  bulbGeo.setAttribute('aFreq', new THREE.InstancedBufferAttribute(bulbFreq, 1));
+  bulbGeo.setAttribute('aBreath', new THREE.InstancedBufferAttribute(bulbBreath, 1));
+  bulbGeo.setAttribute('aRevealU', new THREE.InstancedBufferAttribute(bulbRevealU, 1));
+  garlandBulbs.instanceMatrix.needsUpdate = true;
+  if (garlandBulbs.instanceColor) garlandBulbs.instanceColor.needsUpdate = true;
+  garlandBulbs.frustumCulled = false;
+  group.add(garlandBulbs);
+
+  // 灯珠柔和光晕（单个 Points，与灯珠同相位/频率闪烁，亮度克制不喧宾夺主）
+  const bulbGlowGeo = new THREE.BufferGeometry();
+  bulbGlowGeo.setAttribute('position', new THREE.BufferAttribute(bulbGlowPos, 3));
+  bulbGlowGeo.setAttribute('aColor', new THREE.BufferAttribute(bulbGlowCol, 3));
+  bulbGlowGeo.setAttribute('aPhase', new THREE.BufferAttribute(bulbPhase, 1));
+  bulbGlowGeo.setAttribute('aFreq', new THREE.BufferAttribute(bulbFreq, 1));
+  bulbGlowGeo.setAttribute('aBreath', new THREE.BufferAttribute(bulbBreath, 1));
+  bulbGlowGeo.setAttribute('aRevealU', new THREE.BufferAttribute(bulbRevealU, 1));
+  const bulbGlowUniforms = {
+    uTime: shared.uTime, uIntro: shared.uIntro, uDim: shared.uDim,
+    uPixelRatio: { value: pixelRatio }
+  };
+  const garlandGlow = new THREE.Points(bulbGlowGeo, new THREE.ShaderMaterial({
+    uniforms: bulbGlowUniforms,
+    vertexShader: /* glsl */ `
+      attribute vec3 aColor; attribute float aPhase; attribute float aFreq;
+      attribute float aBreath; attribute float aRevealU;
+      uniform float uTime; uniform float uIntro; uniform float uDim; uniform float uPixelRatio;
+      varying vec3 vCol; varying float vAlpha;
+      void main() {
+        float fast = 0.5 + 0.5 * sin(uTime * aFreq + aPhase);
+        float slow = 0.5 + 0.5 * sin(uTime * 0.65 + aPhase * 1.7);
+        float tw = mix(0.50 + 0.50 * fast, 0.66 + 0.34 * slow, aBreath);
+        float rev = smoothstep(0.46 + aRevealU * 0.20, 0.58 + aRevealU * 0.20, uIntro);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float persp = 9.0 / max(1.0, -mv.z);
+        gl_PointSize = clamp(0.30 * persp * (0.82 + 0.28 * tw), 0.0, 40.0) * uPixelRatio * rev;
+        float dim = 1.0 - pow(uDim, 1.2) * 0.995;
+        vCol = aColor * (0.72 + 0.28 * tw);
+        vAlpha = rev * (0.17 + 0.16 * tw) * dim;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vCol; varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        if (d > 1.0) discard;
+        float g = exp(-d * d * 3.0) * (1.0 - d);
+        gl_FragColor = vec4(vCol, vAlpha * g);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, toneMapped: true
+  }));
+  garlandGlow.frustumCulled = false;
+  group.add(garlandGlow);
+
+  // ---------- 4.6 圣诞装饰：金球/红宝石球、铃铛、雪花、蝴蝶结（均 InstancedMesh 批量） ----------
+  // 用互质步长遍历 167 根枝条，天然 360° 均匀错落，不堆正面、不遮礼物
+  function decorBranch(i, offset) {
+    return skeleton[(i * 47 + offset) % skeleton.length];
+  }
+  function decorSample(br, sMin, sMax, latSpan) {
+    const s = sMin + random() * (sMax - sMin);
+    const lateral = (random() - 0.5) * latSpan;
+    branchPoint(br, s, lateral, tmpPos);
+    return s;
+  }
+  const decorGrow = (br, s) => 0.42 + br.u * 0.22 + s * 0.04 + random() * 0.06;
+
+  // 4.6.1 圣诞球：香槟金为主 + 少量红宝石色，大小有别，部分嵌入枝叶
+  const ballCount = options.ballOrnamentCount || QUALITY.ballOrnamentCount;
+  const ballGeo = new THREE.SphereGeometry(0.070, 14, 10);
+  const ballMat = injectGrowth(new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.16, metalness: 0.82,
+    emissive: new THREE.Color(0x3a2a10), emissiveIntensity: 0.16
+  }), shared, { flowAmp: 0.16, flowColor: [0.18, 0.14, 0.06] });
+  const ballMesh = new THREE.InstancedMesh(ballGeo, ballMat, ballCount);
+  const ballGrow = new Float32Array(ballCount);
+  const CHAMPAGNE_BALL = new THREE.Color(0xe8c88a);
+  const RUBY_BALL = new THREE.Color(0x9e1c34);
+  for (let i = 0; i < ballCount; i++) {
+    const br = decorBranch(i, 11);
+    const s = decorSample(br, 0.58, 1.02, 0.18);
+    dummy.position.copy(tmpPos);
+    dummy.quaternion.setFromUnitVectors(X_AXIS, new THREE.Vector3(Math.cos(br.angle), -0.2, Math.sin(br.angle)).normalize());
+    dummy.rotateX(random() * TWO_PI);
+    const sc = (0.68 + random() * 0.68) * (1.06 - 0.20 * br.u);
+    dummy.scale.setScalar(sc);
+    dummy.updateMatrix();
+    ballMesh.setMatrixAt(i, dummy.matrix);
+    ballGrow[i] = decorGrow(br, s);
+    const ruby = random() < 0.22;
+    tmpColor.copy(ruby ? RUBY_BALL : CHAMPAGNE_BALL).multiplyScalar(0.90 + random() * 0.22);
+    ballMesh.setColorAt(i, tmpColor);
+  }
+  ballGeo.setAttribute('aGrow', new THREE.InstancedBufferAttribute(ballGrow, 1));
+  ballMesh.instanceMatrix.needsUpdate = true;
+  if (ballMesh.instanceColor) ballMesh.instanceColor.needsUpdate = true;
+  ballMesh.frustumCulled = false;
+  group.add(ballMesh);
+
+  // 4.6.2 精致小铃铛
+  const bellCount = options.bellCount || QUALITY.bellCount;
+  const bellGeo = makeBellGeometry();
+  const bellMat = injectGrowth(new THREE.MeshStandardMaterial({
+    color: 0xe3c07a, metalness: 0.84, roughness: 0.24,
+    emissive: new THREE.Color(0x3b2a0e), emissiveIntensity: 0.12
+  }), shared, { flowAmp: 0.08, flowColor: [0.16, 0.12, 0.04] });
+  const bellMesh = new THREE.InstancedMesh(bellGeo, bellMat, bellCount);
+  const bellGrow = new Float32Array(bellCount);
+  for (let i = 0; i < bellCount; i++) {
+    const br = decorBranch(i, 43);
+    const s = decorSample(br, 0.72, 1.04, 0.14);
+    dummy.position.copy(tmpPos);
+    dummy.rotation.set((random() - 0.5) * 0.25, random() * TWO_PI, (random() - 0.5) * 0.25);
+    const sc = (0.82 + random() * 0.42) * (1.05 - 0.18 * br.u);
+    dummy.scale.setScalar(sc);
+    dummy.updateMatrix();
+    bellMesh.setMatrixAt(i, dummy.matrix);
+    bellGrow[i] = decorGrow(br, s);
+  }
+  bellGeo.setAttribute('aGrow', new THREE.InstancedBufferAttribute(bellGrow, 1));
+  bellMesh.instanceMatrix.needsUpdate = true;
+  bellMesh.frustumCulled = false;
+  group.add(bellMesh);
+
+  // 4.6.3 金色雪花挂饰
+  const snowflakeCount = options.snowflakeCount || QUALITY.snowflakeCount;
+  const snowflakeGeo = makeSnowflakeGeometry();
+  const snowflakeMat = injectGrowth(new THREE.MeshStandardMaterial({
+    color: 0xf0d8a0, metalness: 0.65, roughness: 0.28,
+    emissive: new THREE.Color(0x4a3814), emissiveIntensity: 0.28,
+    side: THREE.DoubleSide
+  }), shared, { flowAmp: 0.12, flowColor: [0.18, 0.14, 0.05] });
+  const snowflakeMesh = new THREE.InstancedMesh(snowflakeGeo, snowflakeMat, snowflakeCount);
+  const snowflakeGrow = new Float32Array(snowflakeCount);
+  for (let i = 0; i < snowflakeCount; i++) {
+    const br = decorBranch(i, 79);
+    const s = decorSample(br, 0.70, 1.00, 0.14);
+    dummy.position.copy(tmpPos);
+    // 雪花正面朝树外（沿枝方向），并绕枝轴自然旋转
+    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1),
+      new THREE.Vector3(Math.cos(br.angle), 0.18, Math.sin(br.angle)).normalize());
+    dummy.rotateZ(random() * TWO_PI);
+    const sc = (0.88 + random() * 0.52) * (1.06 - 0.18 * br.u);
+    dummy.scale.setScalar(sc);
+    dummy.updateMatrix();
+    snowflakeMesh.setMatrixAt(i, dummy.matrix);
+    snowflakeGrow[i] = decorGrow(br, s);
+  }
+  snowflakeGeo.setAttribute('aGrow', new THREE.InstancedBufferAttribute(snowflakeGrow, 1));
+  snowflakeMesh.instanceMatrix.needsUpdate = true;
+  snowflakeMesh.frustumCulled = false;
+  group.add(snowflakeMesh);
+
+  // 4.6.4 个别枝条上的小型蝴蝶结
+  const bowCount = options.bowCount || QUALITY.bowCount;
+  const bowGeo = makeBowGeometry();
+  const bowMat = injectGrowth(new THREE.MeshStandardMaterial({
+    color: 0xffffff, metalness: 0.35, roughness: 0.36,
+    emissive: new THREE.Color(0x2e200c), emissiveIntensity: 0.12
+  }), shared, { flowAmp: 0.06, flowColor: [0.12, 0.10, 0.04] });
+  const bowMesh = new THREE.InstancedMesh(bowGeo, bowMat, bowCount);
+  const bowGrow = new Float32Array(bowCount);
+  for (let i = 0; i < bowCount; i++) {
+    const br = decorBranch(i, 101);
+    const s = decorSample(br, 0.74, 1.02, 0.12);
+    dummy.position.copy(tmpPos);
+    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1),
+      new THREE.Vector3(Math.cos(br.angle), 0.10, Math.sin(br.angle)).normalize());
+    dummy.rotateZ((random() - 0.5) * 0.6);
+    const sc = 0.95 + random() * 0.42;
+    dummy.scale.setScalar(sc);
+    dummy.updateMatrix();
+    bowMesh.setMatrixAt(i, dummy.matrix);
+    bowGrow[i] = decorGrow(br, s);
+    tmpColor.copy(random() < 0.35 ? RUBY_BALL : CHAMPAGNE_BALL).multiplyScalar(0.95 + random() * 0.15);
+    bowMesh.setColorAt(i, tmpColor);
+  }
+  bowGeo.setAttribute('aGrow', new THREE.InstancedBufferAttribute(bowGrow, 1));
+  bowMesh.instanceMatrix.needsUpdate = true;
+  if (bowMesh.instanceColor) bowMesh.instanceColor.needsUpdate = true;
+  bowMesh.frustumCulled = false;
+  group.add(bowMesh);
 
   // ---------- 5. 氛围粒子（单个 Points：星尘 / 环绕光点 / 枝叶闪烁 / 入场汇聚） ----------
   const count = options.count || QUALITY.ambientCount;
@@ -556,11 +923,11 @@ export function createParticleTree(parent, options = {}) {
       starts[i * 3 + 2] = sr * Math.sin(se) * Math.sin(sa);
     }
 
-    const c = gradientAt(Math.pow(tier, 1.12));
+    const c = gradientAt(Math.pow(tier, 1.12)).lerp(new THREE.Color(0x7fc898), 0.35);
     const spark = random();
-    if (spark < 0.12) c.lerp(PEARL, 0.7 + random() * 0.25);
-    else if (spark < 0.20) c.lerp(ROSE_GOLD, 0.35);
-    c.multiplyScalar((0.90 + random() * 0.30) * (spark < 0.12 ? 1.4 : 1.0));
+    if (spark < 0.14) c.lerp(new THREE.Color(0xfff2d6), 0.70 + random() * 0.25);
+    else if (spark < 0.24) c.lerp(CHAMPAGNE, 0.45);
+    c.multiplyScalar((0.85 + random() * 0.28) * (spark < 0.14 ? 1.35 : 1.0));
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
@@ -603,9 +970,9 @@ export function createParticleTree(parent, options = {}) {
 
   // ---------- 6. 开场地面光环（第一幕出现，第二幕旋转上扩，最终收敛） ----------
   const halos = [
-    { r: 2.55, y: 0.09, tilt: 0.04, speed: 0.14, color: 0xff8fd0, opacity: 0.55 },
-    { r: 1.92, y: 0.62, tilt: -0.18, speed: -0.22, color: 0xb69cff, opacity: 0.40 },
-    { r: 1.18, y: 1.50, tilt: 0.28, speed: 0.32, color: 0xffc6e8, opacity: 0.32 }
+    { r: 2.55, y: 0.09, tilt: 0.04, speed: 0.14, color: 0xffd8a0, opacity: 0.50 },
+    { r: 1.92, y: 0.62, tilt: -0.18, speed: -0.22, color: 0x9fe0b8, opacity: 0.36 },
+    { r: 1.18, y: 1.50, tilt: 0.28, speed: 0.32, color: 0xfff0d0, opacity: 0.28 }
   ].map((d) => {
     const mesh = new THREE.Mesh(
       new THREE.TorusGeometry(d.r, 0.018, 6, 96),
@@ -625,7 +992,7 @@ export function createParticleTree(parent, options = {}) {
   let baseGlow = null;
   if (glowTexture) {
     baseGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTexture, color: 0xff9ed8, transparent: true, opacity: 0,
+      map: glowTexture, color: 0xffd8a0, transparent: true, opacity: 0,
       blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
     }));
     baseGlow.position.y = 0.30;
@@ -648,7 +1015,7 @@ export function createParticleTree(parent, options = {}) {
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   const starMat = new THREE.PointsMaterial({
-    color: 0xffe9f7, size: 0.14, map: glowTexture || null,
+    color: 0xfff0d8, size: 0.14, map: glowTexture || null,
     transparent: true, opacity: 0.3, depthWrite: false,
     blending: THREE.AdditiveBlending, sizeAttenuation: true, toneMapped: false
   });
@@ -663,7 +1030,7 @@ export function createParticleTree(parent, options = {}) {
   const hColor = new Float32Array(heartCount * 3);
   const hSeed = new Float32Array(heartCount * 3);
   const heartStops = [
-    new THREE.Color('#ff9ed8'), new THREE.Color('#c79bff'), new THREE.Color('#fff0fb')
+    new THREE.Color('#ffd98a'), new THREE.Color('#f0b878'), new THREE.Color('#fff4dc')
   ];
   for (let i = 0; i < heartCount; i++) {
     const a = (i / heartCount) * TWO_PI;
@@ -711,6 +1078,8 @@ export function createParticleTree(parent, options = {}) {
   const api = {
     group, points, halos, heart, starfield,
     trunk, branchMesh, tuftMesh, crystalMesh,
+    garlandWire, garlandBulbs, garlandGlow,
+    ballMesh, bellMesh, snowflakeMesh, bowMesh,
     get heartMorph() { return heartMorph; },
     get heartBurst() { return heartBurst; },
     setDim: (v) => { sceneDim = Math.max(0, Math.min(1, v)); shared.uDim.value = sceneDim; uniforms.uDim.value = sceneDim; },
@@ -718,7 +1087,9 @@ export function createParticleTree(parent, options = {}) {
     stats: {
       particles: count, halos: halos.length, heartParticles: heartCount, starfield: starCount,
       branches: skeleton.length, tufts: tuftCount, crystals: crystalCount,
-      needlesPerTuft
+      needlesPerTuft, garlandTurns,
+      garlandBulbs: bulbCount, balls: ballCount, bells: bellCount,
+      snowflakes: snowflakeCount, bows: bowCount
     }
   };
 

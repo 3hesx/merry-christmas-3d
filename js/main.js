@@ -53,9 +53,9 @@ function boot() {
 
   // ---------- 渲染器 ----------
   const scene = new THREE.Scene();
-  // 深梅紫夜色，与粉紫粒子树呼应，同时保留暖色壁炉的冷暖对比
-  scene.background = new THREE.Color(0x0a0616);
-  scene.fog = new THREE.FogExp2(0x140b26, 0.016);
+  // 深墨绿夜色，与墨绿松针和暖金灯带呼应，同时保留壁炉暖光的冷暖对比
+  scene.background = new THREE.Color(0x07110d);
+  scene.fog = new THREE.FogExp2(0x0e1c16, 0.016);
 
   const portrait = window.innerHeight > window.innerWidth;
   const camera = new THREE.PerspectiveCamera(portrait ? 51 : 43, window.innerWidth / window.innerHeight, 0.1, 80);
@@ -75,11 +75,11 @@ function boot() {
   renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  // ---------- 基础光照 ----------
-  const hemi = new THREE.HemisphereLight(0xc9a8ff, 0x2a1430, 0.52);
-  const amb = new THREE.AmbientLight(0xffd9f2, 0.12);
+  // ---------- 基础光照：暖白主光 + 柔和绿调补光，衬出墨绿层次与香槟金反光 ----------
+  const hemi = new THREE.HemisphereLight(0xd6e6d0, 0x16241a, 0.60);
+  const amb = new THREE.AmbientLight(0xf6ecd8, 0.16);
   scene.add(hemi, amb);
-  const key = new THREE.DirectionalLight(0xffc9e8, 0.72);
+  const key = new THREE.DirectionalLight(0xfff0d4, 0.80);
   key.position.set(-3.4, 6.2, 4.4);
   if (!LOW_POWER) {
     key.castShadow = true;
@@ -92,7 +92,7 @@ function boot() {
     key.shadow.normalBias = 0.02;
   }
   scene.add(key);
-  const coolFill = new THREE.DirectionalLight(0xa87bff, 0.4);
+  const coolFill = new THREE.DirectionalLight(0xc2d8c6, 0.38);
   coolFill.position.set(-5, 3, -2);
   scene.add(coolFill);
 
@@ -101,6 +101,7 @@ function boot() {
   const fireplace = createFireplace(scene);
   const snow = createSnow(scene);
   const tree = createTree(scene);
+  tree.setCamera(camera);
   // 星星变成心形时，在屏幕空间撒一小把粉紫色粒子
   tree.onHeartBurst = () => {
     const s = toScreen(tree.starWorldPosition());
