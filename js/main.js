@@ -149,20 +149,21 @@ function boot() {
   controls.enabled = false;
   controls.update();
 
-  // ---------- 五幕电影感运镜 ----------
+  // ---------- 五幕电影级运镜（约 10 秒） ----------
   // 关键帧：[进度, 距离偏移(正=远), 高度偏移, 方位角(弧度), 视点高度偏移]
-  // Dolly In → Orbit → Crane Up → Final Push → Dolly Out，全部用 smoothstep 缓动衔接。
+  // 第一幕 0~0.20 黑暗降临缓推 → 第二幕 0.20~0.40 枝条生长 →
+  // 第三幕 0.40~0.70 树体绽放 + 环绕约 120° → 第四幕 0.70~0.90 上仰看星星 →
+  // 第五幕 0.90~1.00 拉回完整展示。全程 smoothstep 平滑衔接，距离始终在树体外不穿模。
   // 手机端按比例缩小运镜幅度，避免树体与礼物盒被裁切出画。
   const CAM_KEYS = [
-    { t: 0.00, dz: +6.0, dy: +0.70, az:  0.00, ty: -0.50 }, // 第一幕：星空建立，远景缓推
-    { t: 0.15, dz: +3.0, dy: +0.35, az:  0.00, ty: -0.20 }, // Dolly In 完成
-    { t: 0.28, dz: +2.0, dy: +0.50, az: -0.42, ty:  0.00 }, // 第二幕：粒子风暴，镜头环绕
-    { t: 0.40, dz: +1.5, dy: +0.70, az: +0.46, ty: +0.10 }, // Orbit 扫向另一侧
-    { t: 0.55, dz: +0.6, dy: +1.50, az: +0.18, ty: +0.35 }, // 第三幕：Crane Up 抬升
-    { t: 0.70, dz: -1.6, dy: +1.00, az:  0.00, ty: +0.25 }, // Final Push 推进看枝叶细节
-    { t: 0.82, dz: -1.2, dy: +0.50, az:  0.00, ty: +0.10 }, // 树体完成
-    { t: 0.92, dz: +0.8, dy: +0.10, az:  0.00, ty:  0.00 }, // 第五幕：Dolly Out 拉远
-    { t: 1.00, dz:  0.0, dy:  0.00, az:  0.00, ty:  0.00 }  // 定格归位，交还 OrbitControls
+    { t: 0.00, dz: +5.6, dy: +0.30, az:  0.00, ty: -0.28 }, // 第一幕：暗场远景，缓推
+    { t: 0.20, dz: +2.9, dy: +0.10, az:  0.00, ty: -0.06 }, // 枝条生长开始，机位略低
+    { t: 0.40, dz: +1.5, dy: -0.20, az: -0.35, ty: +0.10 }, // 第二幕末：仰看骨架自下而上生长
+    { t: 0.55, dz: +0.9, dy: +0.45, az: +0.70, ty: +0.22 }, // 第三幕：环绕看真实立体枝叶
+    { t: 0.70, dz: +0.7, dy: +0.55, az: +1.78, ty: +0.24 }, // 环绕约 120° 完成，水晶绽放
+    { t: 0.80, dz: +0.5, dy: +1.30, az: +0.90, ty: +0.95 }, // 第四幕：镜头上仰，星星亮起
+    { t: 0.90, dz: +1.0, dy: +0.70, az: +0.18, ty: +0.35 }, // 星光回落，准备拉远
+    { t: 1.00, dz:  0.0, dy:  0.00, az:  0.00, ty:  0.00 }  // 第五幕：定格归位，交还 OrbitControls
   ];
   const CAM_SCALE = IS_MOBILE ? 0.68 : 1;
 
@@ -265,6 +266,40 @@ function boot() {
       if (finaleT >= FINALE.restore) { sceneDim = 0; finalePhase = 'idle'; }
     }
     applySceneDim();
+  }
+
+  // 第一幕「黑暗降临」：房间与基础光照短暂压暗，再随光环与枝条生长逐幕点亮
+  let introDimActive = false;
+  function applyIntroRoomDim(intro) {
+    if (intro >= 1) {
+      // 无条件恢复基准曝光与光照（避免冻结跳帧残留暗场）
+      if (introDimActive) introDimActive = false;
+      applySceneDim(true);
+      return;
+    }
+    introDimActive = true;
+    const dark = 1 - 0.62 * (1 - THREE.MathUtils.smoothstep(intro, 0.05, 0.30));
+    renderer.toneMappingExposure = BASE_EXPOSURE * dark;
+    hemi.intensity = BASE_LIGHT.hemi * dark;
+    amb.intensity = BASE_LIGHT.amb * dark;
+    key.intensity = BASE_LIGHT.key * dark;
+    coolFill.intensity = BASE_LIGHT.cool * dark;
+    tree.setDim(0);
+    veil.style.opacity = String((1 - dark) * 0.55);
+  }
+
+  // 第四幕「星光降临」：树顶星星亮起时释放一次粉紫烟花与星尘
+  let introStarFired = false;
+  function maybeIntroStar(intro) {
+    if (intro >= 0.76 && !introStarFired) {
+      introStarFired = true;
+      tree.boostStar();
+      const s = toScreen(tree.starWorldPosition());
+      fx.burst(s.x, s.y, 'star');
+      audio.celebrate();
+      setTimeout(() => { if (intro >= 0.76) fx.burst(s.x - 130, s.y + 70, 'firework'); }, 260);
+      setTimeout(() => { if (intro >= 0.76) fx.burst(s.x + 140, s.y + 50, 'heart'); }, 540);
+    }
   }
 
   // ---------- 点击 / 触摸交互 ----------
@@ -521,6 +556,8 @@ function boot() {
     fireplace.update(elapsed, dt, intro, timeDt);
     snow.update(elapsed, dt);
     tree.update(elapsed, dt, intro, timeDt);
+    applyIntroRoomDim(intro);
+    maybeIntroStar(intro);
     updateFinale(timeDt);
     fx.update(dt);
     fx.draw();

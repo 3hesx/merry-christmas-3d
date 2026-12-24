@@ -98,8 +98,8 @@ export function createTree(scene) {
       paletteIndex: i % LIGHT_PALETTES.length,
       pulse: 0,
       phase: random() * Math.PI * 2,
-      // 彩灯点亮时序对齐入场「树体点亮」阶段：intro 0.50 起依次亮起，1.0 前全亮
-      threshold: 0.5 + (i / QUALITY.lightCount) * 0.36,
+      // 彩灯点亮时序对齐入场第三幕「树体绽放」：intro 0.44 起依次亮起，0.80 前全亮
+      threshold: 0.44 + (i / QUALITY.lightCount) * 0.34,
       on: 0
     };
     hit.userData.light = light;
@@ -136,7 +136,7 @@ export function createTree(scene) {
   });
   starGeo.center();
   const starMat = new THREE.MeshStandardMaterial({
-    color: 0xffd8ee, emissive: 0xff7cc0, emissiveIntensity: 1.0,
+    color: 0xffd8ee, emissive: 0xff7cc0, emissiveIntensity: 1.15,
     metalness: 0.72, roughness: 0.2, transparent: true, opacity: 1
   });
   const starMesh = new THREE.Mesh(starGeo, starMat);
@@ -162,12 +162,11 @@ export function createTree(scene) {
   starHalo.scale.setScalar(2.4);
   starGroup.add(starHalo);
 
-  // 树顶圆形光环仅作极弱装饰，不持续抢占视觉中心，让粒子树本体成为主体
   const haloRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.66, 0.008, 6, 64),
-    new THREE.MeshBasicMaterial({ color: 0xffd0ec, transparent: true, opacity: 0.18, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: 0xffd0ec, transparent: true, opacity: 0.42, toneMapped: false })
   );
-  haloRing.scale.setScalar(0.72);
+  haloRing.scale.setScalar(0.85);
   starGroup.add(haloRing);
 
   const starHit = new THREE.Mesh(new THREE.SphereGeometry(0.62, 8, 6), hitMat);
@@ -239,10 +238,9 @@ export function createTree(scene) {
   skirt.position.y = 0.014;
   skirt.receiveShadow = true;
   group.add(skirt);
-  // 地面圆环适当降低亮度，避免与树底礼物争抢注意力
   const skirtTrim = new THREE.Mesh(
-    new THREE.TorusGeometry(2.32, 0.014, 6, 64),
-    new THREE.MeshStandardMaterial({ color: 0x8f647c, metalness: 0.55, roughness: 0.45 })
+    new THREE.TorusGeometry(2.32, 0.018, 6, 64),
+    new THREE.MeshStandardMaterial({ color: 0xe0a8c8, metalness: 0.8, roughness: 0.28 })
   );
   skirtTrim.rotation.x = Math.PI / 2;
   skirtTrim.position.y = 0.02;
@@ -286,7 +284,7 @@ export function createTree(scene) {
 
     // 礼物随树体从底部生长时一并浮现，避免开场就摆满完整场景；
     // 拆开后先弹跳闪光，再旋转上浮缩小消散，直到彻底消失。
-    const giftReveal = THREE.MathUtils.smoothstep(Math.min(1, intro), 0.32, 0.62);
+    const giftReveal = THREE.MathUtils.smoothstep(Math.min(1, intro), 0.62, 0.88);
     for (const gift of gifts) {
       const u = gift.userData;
       if (u.opened) u.vanish = Math.min(1, u.vanish + timeDt / 0.85);
@@ -311,7 +309,8 @@ export function createTree(scene) {
     }
 
     starBoost = Math.max(0, starBoost - dt * 0.55);
-    const starOn = Math.min(1, Math.max(0, (intro - 0.62) / 0.32));
+    // 树顶星星在第四幕「星光降临」才真正亮起
+    const starOn = Math.min(1, Math.max(0, (intro - 0.70) / 0.18));
     const flare = 1 + starBoost * 1.8;
     starMat.emissiveIntensity = (0.35 + starOn * starBaseEmissive) * flare *
       (0.94 + Math.sin(elapsed * 1.7) * 0.06) * dimFade;
@@ -319,14 +318,12 @@ export function createTree(scene) {
     starMat.opacity = heartFade * (0.1 + 0.9 * starOn) * dimFade;
     starMesh.scale.setScalar(0.55 + heartFade * 0.45);
     // 收敛树顶光晕：保留五角星清晰轮廓，不过曝成白团
-    starGlowMat.opacity = starOn * (0.18 + starBoost * 0.10) * heartFade * dimFade;
-    starGlow.scale.setScalar((0.72 + starBoost * 0.45) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
-    starHaloMat.opacity = starOn * (0.03 + starBoost * 0.05) * heartFade * dimFade;
-    starHalo.scale.setScalar(1.25 + starBoost * 0.6 + Math.sin(elapsed) * 0.08);
+    starGlowMat.opacity = starOn * (0.34 + starBoost * 0.14) * heartFade * dimFade;
+    starGlow.scale.setScalar((0.90 + starBoost * 0.6) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
+    starHaloMat.opacity = starOn * (0.08 + starBoost * 0.10) * heartFade * dimFade;
+    starHalo.scale.setScalar(1.6 + starBoost * 0.9 + Math.sin(elapsed) * 0.10);
     haloRing.rotation.z = elapsed * 0.16;
-    // 入场结束后圆形光环进一步淡出，只留极弱轮廓，不持续占据视觉中心
-    const ringAfterIntro = 1 - 0.72 * THREE.MathUtils.smoothstep(intro, 0.92, 1);
-    haloRing.material.opacity = starOn * (0.10 + starBoost * 0.16) * ringAfterIntro * heartFade * dimFade;
+    haloRing.material.opacity = starOn * (0.22 + starBoost * 0.22) * heartFade * dimFade;
     starMesh.rotation.z = Math.sin(elapsed * 0.45) * 0.07;
     starGroup.scale.setScalar((0.72 + st * 0.28) * (1 + starBoost * 0.16));
   }
