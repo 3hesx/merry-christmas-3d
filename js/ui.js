@@ -26,19 +26,30 @@ export function initUI(handlers) {
   const hint = document.getElementById('hint');
   const label = musicBtn.querySelector('.label');
   let easterTimer = null;
-  let blessingOpenedAt = 0;
+  let blessingBackdropArmed = false;
   let grandHideTimer = null;
 
   musicBtn.addEventListener('click', () => handlers.onMusic());
   resetBtn.addEventListener('click', () => handlers.onReset());
   closeBtn.addEventListener('click', hideEaster);
   easter.addEventListener('click', (e) => { if (e.target === easter) hideEaster(); });
-  blessingClose.addEventListener('click', hideBlessing);
+  // 打开卡片那次触屏手势会延迟补发一个合成 click，可能落到遮罩或「收下这份祝福」按钮上
+  // （手机端按钮恰好压在下一只礼物位置，导致刚打开就被关掉）。
+  // 该合成 click 不会伴随发生在遮罩内的 pointerdown，因此以「卡片打开后的全新 pointerdown」
+  // 作为关闭前置条件，比固定时间窗更可靠，且不要求用户等待。
+  blessing.addEventListener('pointerdown', () => {
+    if (isBlessingOpen()) blessingBackdropArmed = true;
+  });
+  blessingClose.addEventListener('click', () => {
+    if (!blessingBackdropArmed) return;
+    blessingBackdropArmed = false;
+    hideBlessing();
+  });
   blessing.addEventListener('click', (e) => {
-    // 触屏打开卡片的同一次手势会补发一个 click，可能落到刚出现的遮罩上；
-    // 短暂忽略，避免“刚打开就被关掉”。
-    if (performance.now() - blessingOpenedAt < 400) return;
-    if (e.target === blessing) hideBlessing();
+    if (e.target !== blessing) return;
+    if (!blessingBackdropArmed) return;
+    blessingBackdropArmed = false;
+    hideBlessing();
   });
   grandClose.addEventListener('click', () => {
     hideGrandBlessing();
@@ -108,7 +119,7 @@ export function initUI(handlers) {
     blessingTitle.textContent = `第 ${index + 1} 份专属祝福`;
     blessingProgress.textContent = `${index + 1} / ${total || 9}`;
     blessingText.textContent = item.wish;
-    blessingOpenedAt = performance.now();
+    blessingBackdropArmed = false;
     blessing.classList.remove('hidden');
     // 重播卡片入场动画
     const card = blessing.querySelector('.blessing-card');
@@ -121,6 +132,7 @@ export function initUI(handlers) {
 
   function hideBlessing() {
     if (blessing.classList.contains('hidden')) return;
+    blessingBackdropArmed = false;
     blessing.classList.add('hidden');
     if (handlers.onBlessingClose) handlers.onBlessingClose();
   }

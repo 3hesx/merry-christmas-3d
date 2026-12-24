@@ -223,6 +223,9 @@ export function createTree(scene) {
     gift.userData.bounce = 0;
     gift.userData.opened = false;
     gift.userData.vanish = 0;
+    // 逐个解锁：初始只有第 1 个礼物可见，拆开它才解锁第 2 个，依此类推保证 CHRISTMAS 顺序
+    gift.userData.revealed = i === 0;
+    gift.userData.reveal = 0;
     gift.userData.phase = random() * Math.PI * 2;
     gift.userData.glow = glow;
     group.add(gift);
@@ -285,29 +288,35 @@ export function createTree(scene) {
     });
 
     // 礼物随树体从底部生长时一并浮现，避免开场就摆满完整场景；
+    // 逐个解锁：初始只出现第 1 个，拆开瞬间下一从地面弹跳浮现；
     // 拆开后先弹跳闪光，再旋转上浮缩小消散，直到彻底消失。
     const giftReveal = THREE.MathUtils.smoothstep(Math.min(1, intro), 0.62, 0.88);
     for (const gift of gifts) {
       const u = gift.userData;
+      if (u.revealed) u.reveal = Math.min(1, u.reveal + timeDt / 0.55);
       if (u.opened) u.vanish = Math.min(1, u.vanish + timeDt / 0.85);
       const v = u.vanish;
       const vEase = v * v * (3 - 2 * v);
-      gift.visible = giftReveal > 0.01 && v < 1;
+      const rEase = easeOutCubic(u.reveal);
+      const rBounce = u.reveal > 0 && u.reveal < 1 ? Math.sin(u.reveal * Math.PI) * 0.28 : 0;
+      gift.visible = u.revealed && u.reveal > 0.01 && giftReveal > 0.01 && v < 1;
       u.hover += (((u.hovered && !u.opened) ? 1 : 0) - u.hover) * Math.min(1, dt * 9);
       u.bounce = Math.max(0, u.bounce - dt * 1.5);
       const k = 1 - u.bounce;
       const jump = u.bounce > 0 ? Math.max(0, Math.sin(Math.PI * k)) * 0.22 : 0;
       const pop = v > 0 ? Math.sin(Math.min(1, v) * Math.PI) : 0;
-      gift.position.y = u.baseY + jump + vEase * 1.05 +
+      // 新礼物浮现时从地面轻微升起并带一点弹跳缩放
+      gift.position.y = u.baseY + jump + vEase * 1.05 + (1 - rEase) * -0.18 +
         u.hover * 0.045 + Math.sin(elapsed * 1.8 + u.phase) * u.hover * 0.012;
       const shrink = Math.max(0, 1 - vEase);
-      gift.scale.setScalar((1 + u.hover * 0.075 + jump * 0.16) * giftReveal * shrink);
+      gift.scale.setScalar((1 + u.hover * 0.075 + jump * 0.16 + rBounce) * giftReveal * rEase * shrink);
       gift.rotation.y = u.baseRotY + vEase * 1.6;
       gift.rotation.z = Math.sin(elapsed * 2.1 + u.phase) * u.hover * 0.035 + vEase * 0.45;
-      u.glow.material.opacity = (u.hover * 0.42 + u.bounce * 0.34 + pop * 0.85) * dimFade;
-      u.glow.scale.setScalar(0.85 + u.hover * 0.32 + u.bounce * 0.42 + pop * 0.9);
-      u.boxMat.emissiveIntensity = (u.hover * 0.5 + u.bounce * 0.7 + pop * 1.1) * dimFade;
-      u.ribbonMat.emissiveIntensity = (1 + u.hover * 0.9 + u.bounce * 1.2 + pop * 1.5) * dimFade;
+      const appearGlow = rBounce * 1.4;
+      u.glow.material.opacity = (u.hover * 0.42 + u.bounce * 0.34 + pop * 0.85 + appearGlow) * dimFade;
+      u.glow.scale.setScalar(0.85 + u.hover * 0.32 + u.bounce * 0.42 + pop * 0.9 + rBounce);
+      u.boxMat.emissiveIntensity = (u.hover * 0.5 + u.bounce * 0.7 + pop * 1.1 + appearGlow * 0.6) * dimFade;
+      u.ribbonMat.emissiveIntensity = (1 + u.hover * 0.9 + u.bounce * 1.2 + pop * 1.5 + appearGlow) * dimFade;
     }
 
     starBoost = Math.max(0, starBoost - dt * 0.55);
@@ -362,14 +371,30 @@ export function createTree(scene) {
     if (gifts[index]) gifts[index].userData.bounce = 1;
   }
 
-  // 拆开礼物：标记为已开启并触发弹跳 → 上浮缩小消失；重复点击同一只返回 false
+  // 当前可拆的礼物索引：第一个尚未开启且已解锁的礼物。
+  // 由于一次只解锁一只、必须拆完前一只才解锁下一只，拆礼顺序必然是 CHRISTMAS 顺序。
+  function activeGiftIndex() {
+    for (let i = 0; i < gifts.length; i++) {
+      if (gifts[i].userData.revealed && !gifts[i].userData.opened) return i;
+    }
+    return -1;
+  }
+
+  function isGiftAvailable(index) {
+    return index === activeGiftIndex();
+  }
+
+  // 拆开礼物：只允许拆当前解锁的那一只，拆开瞬间解锁下一只；
+  // 触发弹跳 → 上浮缩小消失；重复点击或跳序点击返回 false
   function openGift(index) {
+    if (!isGiftAvailable(index)) return false;
     const gift = gifts[index];
-    if (!gift || gift.userData.opened) return false;
     const u = gift.userData;
     u.opened = true;
     u.hovered = false;
     u.bounce = 1;
+    const next = gifts[index + 1];
+    if (next) next.userData.revealed = true;
     return true;
   }
 
@@ -385,16 +410,18 @@ export function createTree(scene) {
     return getOpenedGiftCount() >= gifts.length;
   }
 
-  // 重新摆回全部礼物（供「再拆一次」与测试使用）
+  // 重新摆回全部礼物（供「再拆一次」与测试使用）：只保留第 1 个可见
   function resetGifts() {
-    for (const gift of gifts) {
+    gifts.forEach((gift, i) => {
       const u = gift.userData;
       u.opened = false;
       u.vanish = 0;
       u.bounce = 0;
       u.hovered = false;
       u.hover = 0;
-    }
+      u.revealed = i === 0;
+      u.reveal = 0;
+    });
   }
 
   function setDim(v) {
@@ -411,7 +438,7 @@ export function createTree(scene) {
   const api = {
     group, lights, targets, starMesh, starGroup,
     gifts, giftTargets, update, cycleLight, boostStar,
-    openGift, isGiftOpened, resetGifts, setDim, allGiftsOpened,
+    openGift, isGiftOpened, isGiftAvailable, activeGiftIndex, resetGifts, setDim, allGiftsOpened,
     get openedGiftCount() { return getOpenedGiftCount(); },
     particles,
     set onHeartBurst(fn) { onHeartBurst = fn; },

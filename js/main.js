@@ -348,8 +348,8 @@ function boot() {
     let bestDist = Infinity;
     for (const hit of hits) {
       const idx = hit.object.userData.giftIndex;
-      // 已拆开的礼物会消散，不再接受悬停或点击
-      if (tree.isGiftOpened(idx)) continue;
+      // 只有当前解锁且未拆开的那一只礼物接受悬停或点击，保证按 CHRISTMAS 顺序拆
+      if (!tree.isGiftAvailable(idx)) continue;
       const s = toScreen(tree.giftWorldPosition(idx));
       const d = Math.hypot(s.x - x, s.y - y);
       if (d < bestDist) { bestDist = d; bestIdx = idx; }
@@ -495,6 +495,11 @@ function boot() {
     christmasWord: CHRISTMAS_WORD,
     grandBlessing: GRAND_BLESSING,
     giftCount: tree.gifts.length,
+    activeGiftIndex: () => tree.activeGiftIndex(),
+    giftStates: () => tree.gifts.map(g => ({
+      revealed: g.userData.revealed, reveal: g.userData.reveal,
+      opened: g.userData.opened, vanish: g.userData.vanish, visible: g.visible
+    })),
     get blessingOpen() { return ui.isBlessingOpen(); },
     get grandBlessingOpen() { return ui.isGrandBlessingOpen(); },
     get finaleState() {
