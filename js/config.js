@@ -20,9 +20,9 @@ export const QUALITY = {
   emberCount: LOW_POWER ? 18 : 42,
   maxPixelRatio: LOW_POWER ? 1.3 : 1.7,
   // Bloom：只让星芒与树顶星星泛光，普通粉紫枝叶不过曝洗白
-  bloomStrength: LOW_POWER ? 0.46 : 0.62,
+  bloomStrength: LOW_POWER ? 0.46 : 0.64,
   bloomRadius: LOW_POWER ? 0.38 : 0.44,
-  bloomThreshold: 0.76,
+  bloomThreshold: 0.72,
   // 粒子基础尺寸：加大主体光点，让一簇簇松针可辨，减少细碎噪点
   particleSize: LOW_POWER ? 2.85 : 3.25,
   fireworkParticles: LOW_POWER ? 42 : 78,
