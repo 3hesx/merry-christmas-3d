@@ -35,6 +35,9 @@
       <span>拖动旋转 · 滚轮缩放 · 点击星光与烟花</span>
     </div>
 
+    <!-- 九个礼物的字母收集进度：拆开一个点亮一个，最终拼成 CHRISTMAS -->
+    <div id="letterTrack" class="hidden" aria-label="CHRISTMAS 字母收集进度"></div>
+
     <nav id="controls" aria-label="场景控制">
       <button id="musicBtn" type="button" aria-pressed="false" title="播放 / 暂停背景音乐">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm10-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
@@ -60,7 +63,12 @@
         <div class="blessing-sparks" aria-hidden="true">
           <span class="s1">✦</span><span class="s2">✧</span><span class="s3">✦</span><span class="s4">✧</span>
         </div>
-        <div class="blessing-kicker">Merry Christmas</div>
+        <div class="blessing-kicker">CHRISTMAS · <span id="blessingProgress">1 / 9</span></div>
+        <div class="blessing-letter-wrap">
+          <div id="blessingLetter" class="blessing-letter">C</div>
+        </div>
+        <div class="blessing-word" id="blessingWord">Cherish</div>
+        <div class="blessing-meaning" id="blessingMeaning">珍惜</div>
         <div id="blessingTitle" class="blessing-title">一份专属祝福</div>
         <p id="blessingText" class="blessing-text"></p>
         <div class="blessing-divider" aria-hidden="true"><span>✦</span></div>
@@ -74,8 +82,15 @@
         <span class="g1">✦</span><span class="g2">✧</span><span class="g3">✦</span>
         <span class="g4">✧</span><span class="g5">✦</span><span class="g6">✧</span>
       </div>
+      <div class="grand-snow" aria-hidden="true">
+        <span>❄</span><span>✧</span><span>❄</span><span>✦</span><span>❄</span>
+        <span>✧</span><span>❄</span><span>✦</span><span>❄</span><span>✧</span>
+        <span>❄</span><span>✦</span>
+      </div>
+      <!-- 九个字母依次汇聚，拼成完整的 CHRISTMAS -->
+      <div id="letterGather" class="letter-gather" aria-hidden="true"></div>
       <div class="grand-card">
-        <div id="grandKicker" class="grand-kicker">MERRY CHRISTMAS · TO MY DEAREST</div>
+        <div id="grandKicker" class="grand-kicker">NINE GIFTS · ONE LETTER · JUST FOR YOU</div>
         <div class="grand-ornament" aria-hidden="true"><span></span>✦<span></span></div>
         <h2 id="grandTitle" class="grand-title"></h2>
         <div id="grandLines" class="grand-lines"></div>

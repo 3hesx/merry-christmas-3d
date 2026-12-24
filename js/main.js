@@ -11,7 +11,7 @@ import { createRoom } from './room.js';
 import { createFireplace } from './fireplace.js';
 import { createSnow } from './snow.js';
 import { createTree } from './tree.js';
-import { GIFT_BLESSINGS } from './blessings.js';
+import { CHRISTMAS_GIFTS, CHRISTMAS_WORD, GIFT_BLESSINGS } from './blessings.js';
 import { GRAND_BLESSING } from './grandBlessing.js';
 import { OverlayFX } from './effects.js';
 import { ChristmasAudio } from './audio.js';
@@ -44,9 +44,11 @@ function boot() {
     onGrandClose: () => startRestore(),
     onGrandReplay: () => {
       tree.resetGifts();
+      ui.setLetterProgress(0, CHRISTMAS_WORD);
       startRestore();
     }
   });
+  ui.initLetterTrack(CHRISTMAS_WORD);
 
   const audio = new ChristmasAudio();
   const fx = new OverlayFX(fxCanvas);
@@ -245,6 +247,8 @@ function boot() {
     setTimeout(() => { if (finalePhase === 'blessing') fx.burst(w * 0.22, h * 0.28, 'firework'); }, 420);
     setTimeout(() => { if (finalePhase === 'blessing') fx.burst(w * 0.78, h * 0.32, 'firework'); }, 900);
     setTimeout(() => { if (finalePhase === 'blessing') fx.burst(w * 0.50, h * 0.22, 'heart'); }, 1400);
+    // 九个字母汇聚成 CHRISTMAS 的瞬间，中心绽放一束金色礼花
+    setTimeout(() => { if (finalePhase === 'blessing') fx.burst(w * 0.50, h * 0.46, 'star'); }, 2150);
   }
 
   function updateFinale(timeDt) {
@@ -378,7 +382,8 @@ function boot() {
     if (!tree.openGift(index)) return;
     const s = toScreen(tree.giftWorldPosition(index));
     fx.burst(s.x, s.y, 'gift');
-    ui.showBlessing(GIFT_BLESSINGS[index], index);
+    ui.showBlessing(CHRISTMAS_GIFTS[index], index, CHRISTMAS_GIFTS.length);
+    ui.setLetterProgress(tree.openedGiftCount, CHRISTMAS_WORD);
     audio.giftChime(index);
     clearGiftHover();
   }
@@ -486,6 +491,8 @@ function boot() {
     fireScreen: () => toScreen(fireplace.fireWorldPosition()),
     giftScreen: (i) => toScreen(tree.giftWorldPosition(i)),
     blessings: GIFT_BLESSINGS,
+    christmasGifts: CHRISTMAS_GIFTS,
+    christmasWord: CHRISTMAS_WORD,
     grandBlessing: GRAND_BLESSING,
     giftCount: tree.gifts.length,
     get blessingOpen() { return ui.isBlessingOpen(); },
