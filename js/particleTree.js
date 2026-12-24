@@ -44,25 +44,38 @@ function topY(tier) {
 function makeBranches() {
   const br = rng(7319);
   const list = [];
-  const N = 224;
-  for (let i = 0; i < N; i++) {
-    // 根部高度连续偏下分布：宽底枝密、树尖收束，且无水平层对齐
-    const u0 = 0.045 + Math.pow(br(), 1.02) * 0.875; // 0.045 ~ 0.92
-    const R = radiusAt(u0);
-    // 黄金角铺方位 + 小抖动，相邻枝自然交错，不排成同心圆
-    const angle = (i * PHI + (br() - 0.5) * 0.42) % TWO_PI;
-    // 枝伸出长度：底部略收（保护礼物），中部长而饱满，顶部轻收但仍保留上部枝
-    const bottomTaper = THREE.MathUtils.smoothstep(u0, 0.02, 0.20);
-    const topTaper = 1 - 0.18 * THREE.MathUtils.smoothstep(u0, 0.72, 0.92);
-    const reach = (0.90 + 0.20 * bottomTaper) * topTaper * (0.84 + br() * 0.30);
-    // 末端下垂：幅度从近乎平伸到大幅下垂（0.30~1.65 倍），彻底打散水平亮带
-    const droop = (0.17 + 0.14 * (1 - u0)) * (0.55 + 0.45 * bottomTaper) * (0.30 + br() * 1.35);
-    // 枝簇横向角半宽：更蓬松、相邻枝充分交错遮挡，消除黑色镂空
-    const width = (0.26 + 0.16 * (1 - u0)) * (0.80 + br() * 0.50);
-    const arch = 0.03 + br() * 0.10; // 枝根轻微上扬，参差自然
-    // 权重更均衡：上部不再过度削减，保证树尖细长但不透空
-    const weight = (0.86 + 0.34 * (1 - u0)) * (0.82 + br() * 0.36);
-    list.push({ u0, R, angle, reach, droop, width, arch, weight, cum: 0 });
+  // 对径成对生成：112 对 = 224 根枝，枝数与粒子预算完全不变。
+  // 每对两根枝落在相反方位、高度接近，保证任意高度层与任意观察角度下
+  // 左右半圆的枝条覆盖严格均衡，杜绝因随机聚簇造成的一侧局部空缺；
+  // 高度、角度、长度、下垂各带独立小抖动，保留自然不规则、不形成水平圆环。
+  const PAIRS = 112;
+  for (let i = 0; i < PAIRS; i++) {
+    const u0Base = 0.045 + Math.pow(br(), 1.02) * 0.875; // 0.045 ~ 0.92
+    // 黄金角铺方位 + 小抖动，相邻对交错，不排成同心圆
+    const baseAngle = (i * PHI + (br() - 0.5) * 0.42) % TWO_PI;
+    const bottomTaper = THREE.MathUtils.smoothstep(u0Base, 0.02, 0.20);
+    const topTaper = 1 - 0.18 * THREE.MathUtils.smoothstep(u0Base, 0.72, 0.92);
+    const reachBase = (0.90 + 0.20 * bottomTaper) * topTaper * (0.84 + br() * 0.30);
+    const droopBase = (0.17 + 0.14 * (1 - u0Base)) * (0.55 + 0.45 * bottomTaper) * (0.30 + br() * 1.35);
+    const widthBase = (0.26 + 0.16 * (1 - u0Base)) * (0.80 + br() * 0.50);
+    const archBase = 0.03 + br() * 0.10;
+    const weightBase = (0.86 + 0.34 * (1 - u0Base)) * (0.82 + br() * 0.36);
+    for (let s = 0; s < 2; s++) {
+      const u0 = THREE.MathUtils.clamp(u0Base + (br() - 0.5) * 0.028, 0.03, 0.93);
+      const R = radiusAt(u0);
+      // 第二根落在对径方位（+π）并带轻微角抖动
+      const angle = (baseAngle + (s ? Math.PI : 0) + (br() - 0.5) * 0.30 + TWO_PI) % TWO_PI;
+      const jitter = () => 0.92 + br() * 0.16;
+      list.push({
+        u0, R, angle,
+        reach: reachBase * jitter(),
+        droop: droopBase * jitter(),
+        width: widthBase * jitter(),
+        arch: archBase * jitter(),
+        weight: weightBase * jitter(),
+        cum: 0
+      });
+    }
   }
   let acc = 0;
   for (const b of list) { acc += b.weight; b.cum = acc; }
