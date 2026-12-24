@@ -19,12 +19,12 @@ export const QUALITY = {
   ambientSnowCount: LOW_POWER ? 130 : 300,
   emberCount: LOW_POWER ? 18 : 42,
   maxPixelRatio: LOW_POWER ? 1.3 : 1.7,
-  // Bloom：让粉紫粒子形成柔和光晕，同时保留细密枝叶轮廓
-  bloomStrength: LOW_POWER ? 0.88 : 1.15,
-  bloomRadius: LOW_POWER ? 0.54 : 0.62,
-  bloomThreshold: 0.62,
-  // 粒子基础尺寸：粒子数提高后略收小光点，保持细密而不糊成一团
-  particleSize: LOW_POWER ? 2.20 : 2.45,
+  // Bloom：只让星芒与树顶星星泛光，普通粉紫枝叶不过曝洗白
+  bloomStrength: LOW_POWER ? 0.46 : 0.62,
+  bloomRadius: LOW_POWER ? 0.38 : 0.44,
+  bloomThreshold: 0.76,
+  // 粒子基础尺寸：加大主体光点，让一簇簇松针可辨，减少细碎噪点
+  particleSize: LOW_POWER ? 2.85 : 3.25,
   fireworkParticles: LOW_POWER ? 42 : 78,
   starBurstParticles: LOW_POWER ? 70 : 130,
   maxMouseSparks: LOW_POWER ? 50 : 130,

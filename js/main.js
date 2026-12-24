@@ -72,7 +72,7 @@ function boot() {
   renderer.shadowMap.enabled = !LOW_POWER;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   // ---------- 基础光照 ----------

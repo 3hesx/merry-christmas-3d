@@ -136,14 +136,14 @@ export function createTree(scene) {
   });
   starGeo.center();
   const starMat = new THREE.MeshStandardMaterial({
-    color: 0xffe8f4, emissive: 0xff8fc8, emissiveIntensity: 2.1,
+    color: 0xffd8ee, emissive: 0xff7cc0, emissiveIntensity: 1.15,
     metalness: 0.72, roughness: 0.2, transparent: true, opacity: 1
   });
   const starMesh = new THREE.Mesh(starGeo, starMat);
   // 参考图的树顶星更小巧，缩小本体与光晕但保留原命中盒尺寸
-  starMesh.scale.setScalar(0.82);
+  starMesh.scale.setScalar(0.90);
   const starGroup = new THREE.Group();
-  starGroup.position.set(0, 4.06, 0.04);
+  starGroup.position.set(0, 4.06, 0.18);
   starGroup.add(starMesh);
 
   const starGlowMat = new THREE.SpriteMaterial({
@@ -316,12 +316,13 @@ export function createTree(scene) {
     // 树顶星星在最后一幕才真正亮起：随 starOn 渐显，心形出现时再让位
     starMat.opacity = heartFade * (0.1 + 0.9 * starOn) * dimFade;
     starMesh.scale.setScalar(0.55 + heartFade * 0.45);
-    starGlowMat.opacity = starOn * (0.68 + starBoost * 0.28) * heartFade * dimFade;
-    starGlow.scale.setScalar((1.15 + starBoost * 1.2) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
-    starHaloMat.opacity = starOn * (0.18 + starBoost * 0.24) * heartFade * dimFade;
-    starHalo.scale.setScalar(2.2 + starBoost * 1.8 + Math.sin(elapsed) * 0.14);
+    // 收敛树顶光晕：保留五角星清晰轮廓，不过曝成白团
+    starGlowMat.opacity = starOn * (0.34 + starBoost * 0.14) * heartFade * dimFade;
+    starGlow.scale.setScalar((0.90 + starBoost * 0.6) * (0.97 + Math.sin(elapsed * 1.4) * 0.04));
+    starHaloMat.opacity = starOn * (0.08 + starBoost * 0.10) * heartFade * dimFade;
+    starHalo.scale.setScalar(1.6 + starBoost * 0.9 + Math.sin(elapsed) * 0.10);
     haloRing.rotation.z = elapsed * 0.16;
-    haloRing.material.opacity = starOn * (0.36 + starBoost * 0.38) * heartFade * dimFade;
+    haloRing.material.opacity = starOn * (0.22 + starBoost * 0.22) * heartFade * dimFade;
     starMesh.rotation.z = Math.sin(elapsed * 0.45) * 0.07;
     starGroup.scale.setScalar((0.72 + st * 0.28) * (1 + starBoost * 0.16));
   }
